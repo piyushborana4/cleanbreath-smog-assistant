@@ -217,15 +217,23 @@ export function useCleanBreath() {
   }, []);
 
   const handleSavePlan = useCallback(async () => {
-    if (!user || !aqi || !plan) return;
+    if (!aqi || !plan) return;
     setCloudStatus('Saving...');
     try {
-      await savePlanToCloud(user, profile, aqi, plan);
-      const updated = await listUserSavedPlans(user);
+      const targetUser = user ?? (await signInAsGuest());
+      await savePlanToCloud(targetUser, profile, aqi, plan);
+      const updated = await listUserSavedPlans(targetUser);
       setSavedPlans(updated);
       setCloudStatus('saved');
     } catch (err) {
-      setCloudStatus(err instanceof Error ? err.message : 'Could not save plan.');
+      const msg = err instanceof Error ? err.message : 'Could not save plan.';
+      if (msg.includes('operation-not-allowed') || msg.includes('admin-restricted-operation')) {
+        setCloudStatus(
+          'Anonymous sign-in is disabled in Firebase Console. Enable Anonymous auth or sign in with Google in Settings.',
+        );
+      } else {
+        setCloudStatus(msg);
+      }
     }
   }, [aqi, plan, profile, user]);
 
@@ -239,8 +247,13 @@ export function useCleanBreath() {
   );
 
   const handlePublishChecklist = useCallback(async () => {
-    if (!user || !checklist) return null;
-    return saveCommunityChecklistToCloud(user, checklist, true);
+    if (!checklist) return null;
+    try {
+      const targetUser = user ?? (await signInAsGuest());
+      return saveCommunityChecklistToCloud(targetUser, checklist, true);
+    } catch {
+      return null;
+    }
   }, [checklist, user]);
 
   return {

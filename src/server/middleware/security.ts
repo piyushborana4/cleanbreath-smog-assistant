@@ -24,30 +24,30 @@ export function applySecurityMiddleware(
   app.disable('x-powered-by');
 
   const isProd = options.isProduction ?? process.env.NODE_ENV === 'production';
+  const rawAllowEmbedding = (process.env.ALLOW_EMBEDDING ?? '').trim();
   const allowEmbedding =
     options.allowEmbedding ??
-    (process.env.ALLOW_EMBEDDING?.trim() !== ''
-      ? process.env.ALLOW_EMBEDDING?.trim().toLowerCase() === 'true'
-      : !isProd);
+    (rawAllowEmbedding !== '' ? rawAllowEmbedding.toLowerCase() === 'true' : !isProd);
 
-  const strictProd = isProd && !allowEmbedding;
+  const strictFraming = !allowEmbedding;
+  const strictProdCsp = isProd && !allowEmbedding;
 
   app.use(
     helmet({
-      xFrameOptions: strictProd ? { action: 'deny' } : false,
+      xFrameOptions: strictFraming ? { action: 'deny' } : false,
       crossOriginEmbedderPolicy: false,
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
-      crossOriginResourcePolicy: strictProd ? { policy: 'same-origin' } : false,
+      crossOriginResourcePolicy: strictFraming ? { policy: 'same-origin' } : false,
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: strictProd
+          scriptSrc: strictProdCsp
             ? ["'self'"]
             : ["'self'", "'unsafe-inline'", 'https://apis.google.com'],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'https:'],
-          connectSrc: strictProd
+          connectSrc: strictProdCsp
             ? [
                 "'self'",
                 'https://*.googleapis.com',
@@ -67,7 +67,7 @@ export function applySecurityMiddleware(
                 'https://firebaseappcheck.googleapis.com',
               ],
           frameSrc: ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
-          frameAncestors: strictProd
+          frameAncestors: strictFraming
             ? ["'self'"]
             : [
                 "'self'",

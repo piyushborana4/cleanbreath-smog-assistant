@@ -17,10 +17,28 @@ export interface ChatServiceDeps {
 
 const DEFAULT_CHAT_TIMEOUT_MS = 45_000;
 
+export const MAX_CLIENT_MODEL_TURNS = 4;
+
+/**
+ * Retains all user turns and up to the last 4 client-supplied model turns in chronological order
+ * so the assistant preserves conversational context without unbounded prompt bloat.
+ */
+export function retainBoundedChatHistory(messages: ChatMessage[]): ChatMessage[] {
+  const modelIndices: number[] = [];
+  for (let i = 0; i < messages.length; i += 1) {
+    if (messages[i]?.role === 'model') {
+      modelIndices.push(i);
+    }
+  }
+  const keptModelSet = new Set(modelIndices.slice(-MAX_CLIENT_MODEL_TURNS));
+  return messages.filter((m, idx) => m.role === 'user' || keptModelSet.has(idx));
+}
+
 /**
  * Streams a grounded air-quality chat answer chunk by chunk.
- * Drops untrusted client-supplied model turns, checks all user turns for injection,
- * enforces AbortSignal cancellation + overall stream timeout, and degrades gracefully offline.
+ * Retains up to the last 4 client model turns (wrapped via wrapUntrustedText) for context,
+ * checks only user turns for injection, enforces AbortSignal cancellation + overall timeout,
+ * and degrades gracefully offline.
  */
 export async function streamGroundedChat(
   profile: HouseholdProfile,
@@ -29,13 +47,13 @@ export async function streamGroundedChat(
   onChunk: (text: string) => void,
   deps: ChatServiceDeps = {},
 ): Promise<void> {
-  // Never trust client-supplied assistant/model turns; retain only verified user turns
-  const sanitizedMessages = messages.filter((m) => m.role === 'user');
-  if (sanitizedMessages.length === 0) {
+  const sanitizedMessages = retainBoundedChatHistory(messages);
+  const userMessages = sanitizedMessages.filter((m) => m.role === 'user');
+  if (userMessages.length === 0) {
     return;
   }
 
-  const hasInjection = sanitizedMessages.some((m) => hasPromptInjectionSignals(m.text));
+  const hasInjection = userMessages.some((m) => hasPromptInjectionSignals(m.text));
 
   if (hasInjection) {
     const refusal =

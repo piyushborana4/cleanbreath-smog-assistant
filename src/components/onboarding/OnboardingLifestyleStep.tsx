@@ -34,106 +34,122 @@ const BUDGET_OPTIONS: ReadonlyArray<[BudgetLevel, string]> = [
   ['flexible', 'Premium / Flexible'],
 ];
 
-const pillClass = (active: boolean) =>
-  active
-    ? 'min-h-12 px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary'
-    : 'min-h-12 px-gutter-lg rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary';
-
 /**
- * Step 3 of OnboardingWizard: commute mode, home type, air purifier ownership, and budget tier.
+ * Step 3 of OnboardingWizard: plain radio rows for commute mode,
+ * home type, air purifier ownership, and budget tier.
  */
 export function OnboardingLifestyleStep({ profile, t, onChange }: OnboardingLifestyleStepProps) {
+  const rowListClass =
+    'rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden';
+
+  const rowLabelClass =
+    'min-h-[44px] px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-body text-[1rem] text-light-on-surface dark:text-dark-on-surface';
+
+  const radioClass =
+    'w-5 h-5 accent-light-primary dark:accent-dark-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary';
+
   return (
-    <section className="flex flex-col gap-gutter-lg" aria-labelledby="step3-heading">
-      <div className="flex flex-col gap-gutter-xs">
+    <section className="flex flex-col gap-6" aria-labelledby="step3-heading">
+      <div className="flex flex-col gap-1">
         <h1
           id="step3-heading"
-          className="font-headline text-headline-lg-mobile md:text-headline-lg text-balance"
+          className="font-headline font-semibold text-[1.5rem] leading-[1.3] text-light-on-surface dark:text-dark-on-surface"
         >
           {t.onboardingStep3Title}
         </h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+        <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {t.onboardingStep3Sub}
         </p>
       </div>
 
-      <div className="flex flex-col gap-gutter-lg">
-        <div className="flex flex-col gap-gutter-sm">
-          <span className="font-label text-label-md">Primary commute</span>
-          <div className="flex flex-wrap gap-gutter-sm" role="group" aria-label="Primary commute">
+      <div className="flex flex-col gap-6">
+        <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
+          <legend className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
+            Primary commute
+          </legend>
+          <div className={rowListClass}>
             {COMMUTE_OPTIONS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={profile.commuteMode === value}
-                onClick={() => onChange({ ...profile, commuteMode: value })}
-                className={pillClass(profile.commuteMode === value)}
-              >
-                {label}
-              </button>
+              <label key={value} className={rowLabelClass}>
+                <input
+                  type="radio"
+                  name="commute-mode"
+                  checked={profile.commuteMode === value}
+                  onChange={() => onChange({ ...profile, commuteMode: value })}
+                  className={radioClass}
+                />
+                <span>{label}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div className="flex flex-col gap-gutter-sm">
-          <span className="font-label text-label-md">Home type</span>
-          <div className="flex flex-wrap gap-gutter-sm" role="group" aria-label="Home type">
+        <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
+          <legend className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
+            Home type
+          </legend>
+          <div className={rowListClass}>
             {HOME_OPTIONS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={profile.homeType === value}
-                onClick={() => onChange({ ...profile, homeType: value })}
-                className={pillClass(profile.homeType === value)}
-              >
-                {label}
-              </button>
+              <label key={value} className={rowLabelClass}>
+                <input
+                  type="radio"
+                  name="home-type"
+                  checked={profile.homeType === value}
+                  onChange={() => onChange({ ...profile, homeType: value })}
+                  className={radioClass}
+                />
+                <span>{label}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div className="flex flex-col gap-gutter-sm">
-          <span className="font-label text-label-md">Air purifier at home?</span>
-          <div
-            className="flex flex-wrap gap-gutter-sm"
-            role="group"
-            aria-label="Air purifier ownership"
-          >
-            <button
-              type="button"
-              aria-pressed={profile.ownsAirPurifier}
-              onClick={() => onChange({ ...profile, ownsAirPurifier: true })}
-              className={pillClass(profile.ownsAirPurifier)}
-            >
-              Yes, I have one
-            </button>
-            <button
-              type="button"
-              aria-pressed={!profile.ownsAirPurifier}
-              onClick={() => onChange({ ...profile, ownsAirPurifier: false })}
-              className={pillClass(!profile.ownsAirPurifier)}
-            >
-              No purifier
-            </button>
+        <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
+          <legend className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
+            Air purifier at home?
+          </legend>
+          <div className={rowListClass}>
+            <label className={rowLabelClass}>
+              <input
+                type="radio"
+                name="air-purifier"
+                checked={profile.ownsAirPurifier}
+                onChange={() => onChange({ ...profile, ownsAirPurifier: true })}
+                className={radioClass}
+              />
+              <span>Yes, I have one</span>
+            </label>
+            <label className={rowLabelClass}>
+              <input
+                type="radio"
+                name="air-purifier"
+                checked={!profile.ownsAirPurifier}
+                onChange={() => onChange({ ...profile, ownsAirPurifier: false })}
+                className={radioClass}
+              />
+              <span>No purifier</span>
+            </label>
           </div>
-        </div>
+        </fieldset>
 
-        <div className="flex flex-col gap-gutter-sm">
-          <span className="font-label text-label-md">Preferred budget for air hacks</span>
-          <div className="flex flex-wrap gap-gutter-sm" role="group" aria-label="Preferred budget">
+        <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
+          <legend className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
+            Preferred budget for air hacks
+          </legend>
+          <div className={rowListClass}>
             {BUDGET_OPTIONS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={profile.budgetLevel === value}
-                onClick={() => onChange({ ...profile, budgetLevel: value })}
-                className={pillClass(profile.budgetLevel === value)}
-              >
-                {label}
-              </button>
+              <label key={value} className={rowLabelClass}>
+                <input
+                  type="radio"
+                  name="budget-level"
+                  checked={profile.budgetLevel === value}
+                  onChange={() => onChange({ ...profile, budgetLevel: value })}
+                  className={radioClass}
+                />
+                <span>{label}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
       </div>
     </section>
   );

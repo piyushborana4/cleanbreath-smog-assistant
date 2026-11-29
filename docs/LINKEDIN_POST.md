@@ -16,6 +16,6 @@ Early free-form prompts gave messy markdown and occasionally claimed houseplants
 GenAI scaffolding accelerates boilerplate, but production readiness still requires strict TypeScript, real ESLint coverage, server-side trust boundaries, and testing failure paths (timeouts, malformed JSON, quota exhaustion, and aborted streams).
 
 Check out the full code, architecture diagrams, and security/a11y audits here:
-`https://github.com/REPLACE_WITH_YOUR_USERNAME/cleanbreath`
+`https://github.com/piyushborana4/cleanbreath-smog-assistant`
 
 #TypeScript #GoogleCloud #GeminiAPI #Accessibility #WCAG #CleanAir #SoftwareEngineering

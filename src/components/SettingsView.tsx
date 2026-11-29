@@ -4,7 +4,7 @@ import type { Translations } from '../i18n/translations';
 import type { SavedPlanRecord } from '../services/firebase';
 import type { Language } from '../shared/schemas/profile.schema';
 
-export type FontSizeOption = '16px' | '18px' | '20px';
+export type FontSizeOption = '14px' | '16px' | '18px' | '20px';
 
 interface SettingsViewProps {
   language: Language;
@@ -27,8 +27,8 @@ interface SettingsViewProps {
 }
 
 /**
- * Stitch Settings & Accessibility screen managing EN/HI language, text scaling,
- * dark/light theme, reduced motion, Firebase Google account & saved plans, and local data clear.
+ * Editorial Settings & Accessibility view managing EN/HI language, 14/16/18/20px text size,
+ * light/dark theme, reduced motion switch, Firebase account & saved plans, privacy, and medical notice.
  */
 export function SettingsView({
   language,
@@ -51,10 +51,12 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [cleared, setCleared] = useState(false);
 
-  const pillBtn = (active: boolean) =>
-    active
-      ? 'min-h-12 px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary'
-      : 'min-h-12 px-gutter-lg rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary';
+  const segmentBtn = (active: boolean) =>
+    `min-h-[44px] px-3 py-2 text-[0.875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+      active
+        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+        : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+    }`;
 
   const handleClear = () => {
     onClearData();
@@ -66,13 +68,13 @@ export function SettingsView({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 px-page-margin py-gutter-lg pb-32 flex flex-col gap-gutter-xl focus:outline-none"
+      className="flex-1 px-4 py-6 pb-28 flex flex-col gap-6 focus:outline-none"
     >
-      <div className="flex flex-col gap-gutter-xs">
-        <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg">
+      <div className="flex flex-col gap-1">
+        <h1 className="font-headline font-semibold text-[1.5rem] leading-[1.3] text-light-on-surface dark:text-dark-on-surface">
           {t.settingsTitle}
         </h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {t.settingsSub}
         </p>
       </div>
@@ -80,13 +82,13 @@ export function SettingsView({
       {/* Language (English / Hindi) */}
       <section
         aria-labelledby="lang-heading"
-        className="p-gutter-xl rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md"
+        className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3"
       >
-        <h2 id="lang-heading" className="font-title text-title-md">
+        <h2 id="lang-heading" className="font-title font-semibold text-[1.0625rem]">
           {t.languageHeading}
         </h2>
         <div
-          className="grid grid-cols-2 gap-gutter-sm"
+          className="grid grid-cols-2 rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden divide-x divide-light-outline-variant dark:divide-dark-outline-variant"
           role="group"
           aria-label="Choose app language"
         >
@@ -94,7 +96,7 @@ export function SettingsView({
             type="button"
             aria-pressed={language === 'en'}
             onClick={() => onSetLanguage('en')}
-            className={pillBtn(language === 'en')}
+            className={segmentBtn(language === 'en')}
           >
             English
           </button>
@@ -102,7 +104,7 @@ export function SettingsView({
             type="button"
             aria-pressed={language === 'hi'}
             onClick={() => onSetLanguage('hi')}
-            className={pillBtn(language === 'hi')}
+            className={segmentBtn(language === 'hi')}
           >
             हिन्दी (Hindi)
           </button>
@@ -112,22 +114,28 @@ export function SettingsView({
       {/* Display & Comfort */}
       <section
         aria-labelledby="display-heading"
-        className="p-gutter-xl rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-lg"
+        className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5"
       >
-        <h2 id="display-heading" className="font-title text-title-md">
+        <h2 id="display-heading" className="font-title font-semibold text-[1.0625rem]">
           {t.displayHeading}
         </h2>
 
-        <div className="flex flex-col gap-gutter-sm">
-          <span className="font-label text-label-md">{t.textSizeLabel}</span>
-          <div className="grid grid-cols-3 gap-gutter-sm" role="group" aria-label="Text size">
-            {(['16px', '18px', '20px'] as const).map((sz) => (
+        <div className="flex flex-col gap-2">
+          <span className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {t.textSizeLabel}
+          </span>
+          <div
+            className="grid grid-cols-4 rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden divide-x divide-light-outline-variant dark:divide-dark-outline-variant"
+            role="group"
+            aria-label="Text size"
+          >
+            {(['14px', '16px', '18px', '20px'] as const).map((sz) => (
               <button
                 key={sz}
                 type="button"
                 aria-pressed={fontSize === sz}
                 onClick={() => onSetFontSize(sz)}
-                className={pillBtn(fontSize === sz)}
+                className={`${segmentBtn(fontSize === sz)} tabular-nums`}
               >
                 {sz}
               </button>
@@ -135,14 +143,20 @@ export function SettingsView({
           </div>
         </div>
 
-        <div className="flex flex-col gap-gutter-sm">
-          <span className="font-label text-label-md">Color theme</span>
-          <div className="grid grid-cols-2 gap-gutter-sm" role="group" aria-label="Color theme">
+        <div className="flex flex-col gap-2">
+          <span className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Color theme
+          </span>
+          <div
+            className="grid grid-cols-2 rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden divide-x divide-light-outline-variant dark:divide-dark-outline-variant"
+            role="group"
+            aria-label="Color theme"
+          >
             <button
               type="button"
               aria-pressed={theme === 'light'}
               onClick={() => theme !== 'light' && onToggleTheme()}
-              className={pillBtn(theme === 'light')}
+              className={segmentBtn(theme === 'light')}
             >
               Light
             </button>
@@ -150,55 +164,69 @@ export function SettingsView({
               type="button"
               aria-pressed={theme === 'dark'}
               onClick={() => theme !== 'dark' && onToggleTheme()}
-              className={pillBtn(theme === 'dark')}
+              className={segmentBtn(theme === 'dark')}
             >
               Dark
             </button>
           </div>
         </div>
 
-        <div className="min-h-12 flex items-center justify-between gap-gutter-md">
-          <label htmlFor="reduce-motion-toggle" className="cursor-pointer flex-1">
-            <span className="block font-title text-title-md">{t.reduceMotionTitle}</span>
-            <span className="block font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div className="min-h-[44px] flex items-center justify-between gap-4 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div id="reduce-motion-label" className="flex-1">
+            <p className="font-title font-medium text-[1rem] text-light-on-surface dark:text-dark-on-surface">
+              {t.reduceMotionTitle}
+            </p>
+            <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {t.reduceMotionSub}
-            </span>
-          </label>
-          <input
-            id="reduce-motion-toggle"
-            type="checkbox"
-            checked={reduceMotion}
-            onChange={(e) => onToggleReduceMotion(e.target.checked)}
-            className="w-6 h-6 rounded-sm text-light-primary focus:ring-light-primary shrink-0"
-          />
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={reduceMotion}
+            aria-labelledby="reduce-motion-label"
+            onClick={() => onToggleReduceMotion(!reduceMotion)}
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface ${
+              reduceMotion
+                ? 'bg-light-primary dark:bg-dark-primary border-light-primary dark:border-dark-primary'
+                : 'bg-light-surface-container-highest dark:bg-dark-surface-container-highest border-light-outline dark:border-dark-outline'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-5 w-5 transform rounded-full bg-light-surface dark:bg-dark-background transition-transform ${
+                reduceMotion ? 'translate-x-6' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
         </div>
       </section>
 
       {/* Account & Saved Plans (Firebase) */}
       <section
         aria-labelledby="account-heading"
-        className="p-gutter-xl rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md"
+        className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div>
-            <h2 id="account-heading" className="font-title text-title-md">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <h2 id="account-heading" className="font-title font-semibold text-[1.0625rem]">
               Account &amp; Saved Plans
             </h2>
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {user
                 ? user.isAnonymous
                   ? `${t.guestSessionLabel} — plans synced to Firestore.`
                   : `Signed in as ${user.displayName || user.email || 'CleanBreath Member'}`
-                : 'Continue as a guest or sign in with Google to save daily plans and checklists to Firestore.'}
+                : 'Continue as a guest or sign in with Google to save daily plans and checklists.'}
             </p>
           </div>
           {user ? (
-            <div className="flex flex-wrap items-center gap-gutter-sm">
+            <div className="flex flex-wrap items-center gap-2">
               {user.isAnonymous && (
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="min-h-12 px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                  className="min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
                   {t.switchGoogle}
                 </button>
@@ -206,24 +234,24 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="min-h-12 px-gutter-lg rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                className="min-h-[44px] px-4 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
               >
                 {t.signOut}
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-gutter-sm">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onSignInGuest}
-                className="min-h-12 px-gutter-lg rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                className="min-h-[44px] px-4 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
               >
                 {t.signInGuest}
               </button>
               <button
                 type="button"
                 onClick={onSignIn}
-                className="min-h-12 px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                className="min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
               >
                 {t.signInGoogle}
               </button>
@@ -235,24 +263,21 @@ export function SettingsView({
           <p
             role="status"
             aria-live="polite"
-            className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            className="font-label text-[0.8125rem] text-light-on-surface-variant dark:text-dark-on-surface-variant"
           >
             {cloudStatus}
           </p>
         )}
 
         {user && savedPlans.length > 0 && (
-          <ul className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          <ul className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
             {savedPlans.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-md"
-              >
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
-                  <p className="font-title text-title-md tabular-nums">
+                  <p className="font-title font-semibold text-[1rem] tabular-nums">
                     {item.locationLabel} · AQI {item.aqi}
                   </p>
-                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {item.personalizationSummary}
                   </p>
                 </div>
@@ -260,12 +285,9 @@ export function SettingsView({
                   type="button"
                   onClick={() => onDeletePlan(item.id)}
                   aria-label={`Remove saved plan for ${item.locationLabel}`}
-                  className="inline-flex items-center gap-1 min-h-12 px-gutter-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                  className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant font-label text-[0.875rem] font-medium hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    delete
-                  </span>
-                  <span>Remove</span>
+                  Remove
                 </button>
               </li>
             ))}
@@ -276,34 +298,55 @@ export function SettingsView({
       {/* Privacy & Data */}
       <section
         aria-labelledby="privacy-heading"
-        className="p-gutter-xl rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md"
+        className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3"
       >
-        <h2 id="privacy-heading" className="font-title text-title-md">
+        <h2 id="privacy-heading" className="font-title font-semibold text-[1.0625rem]">
           {t.privacyHeading}
         </h2>
-        <div className="flex items-start gap-gutter-sm">
-          <span
-            className="material-symbols-outlined text-light-good dark:text-dark-good shrink-0"
-            aria-hidden="true"
-          >
-            shield_lock
-          </span>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {t.privacyBody}
-          </p>
-        </div>
+        <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {t.privacyBody}
+        </p>
         <button
           type="button"
           onClick={handleClear}
-          className="self-start min-h-12 px-gutter-xl rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error dark:focus-visible:ring-dark-error"
+          className="self-start min-h-[44px] px-4 rounded-[8px] bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error dark:focus-visible:ring-dark-error"
         >
           {t.clearDataBtn}
         </button>
         {cleared && (
-          <p role="status" className="font-label text-label-md text-light-good dark:text-dark-good">
+          <p
+            role="status"
+            className="font-label text-[0.875rem] font-medium text-light-primary dark:text-dark-primary"
+          >
             {t.clearedNotice}
           </p>
         )}
+      </section>
+
+      {/* About & Medical Disclaimer */}
+      <section
+        id="about-disclaimer"
+        aria-labelledby="about-heading"
+        className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2"
+      >
+        <h2 id="about-heading" className="font-title font-semibold text-[1.0625rem]">
+          {t.aboutHeading}
+        </h2>
+        <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {t.disclaimerBar}
+        </p>
+        <div className="pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-start gap-2">
+          <span
+            className="material-symbols-outlined text-[18px] text-light-error dark:text-dark-error shrink-0 mt-0.5"
+            aria-hidden="true"
+          >
+            warning
+          </span>
+          <p className="font-body text-[0.875rem] text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-semibold">{t.escalationTitle}: </span>
+            {t.escalationBody}
+          </p>
+        </div>
       </section>
     </main>
   );

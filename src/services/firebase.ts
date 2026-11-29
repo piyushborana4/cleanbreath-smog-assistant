@@ -37,7 +37,8 @@ import type { PersonalizedDailyPlan } from '../shared/schemas/plan.schema';
 import type { HouseholdProfile, Language } from '../shared/schemas/profile.schema';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const dbConfigId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
+export const db = dbConfigId ? getFirestore(app, dbConfigId) : getFirestore(app);
 export const auth = getAuth(app);
 
 let appCheckInstance: AppCheck | null = null;
@@ -154,10 +155,20 @@ export function subscribeToAuth(callback: (user: User | null) => void): () => vo
   return onAuthStateChanged(auth, callback);
 }
 
-export async function signInWithGoogle(): Promise<User> {
+let cachedAccessToken: string | null = null;
+
+export async function signInWithGoogle(): Promise<{ user: User; accessToken: string }> {
   const provider = new GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/chat.messages');
+  provider.addScope('https://www.googleapis.com/auth/chat.spaces');
   const result = await signInWithPopup(auth, provider);
-  return result.user;
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  cachedAccessToken = credential?.accessToken ?? null;
+  return { user: result.user, accessToken: cachedAccessToken ?? '' };
+}
+
+export function getAccessToken(): string | null {
+  return cachedAccessToken;
 }
 
 export async function signInAsGuest(): Promise<User> {
@@ -167,6 +178,7 @@ export async function signInAsGuest(): Promise<User> {
 
 export async function signOutUser(): Promise<void> {
   await signOut(auth);
+  cachedAccessToken = null;
 }
 
 async function ensureUserAccountDoc(user: User, preferredLanguage: Language): Promise<void> {

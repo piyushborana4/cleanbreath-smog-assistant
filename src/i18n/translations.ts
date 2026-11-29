@@ -9,6 +9,7 @@ export interface Translations {
   tabCommunity: string;
   tabSettings: string;
   disclaimerBar: string;
+  notMedicalAdviceLink: string;
   onboardingSkip: string;
   onboardingStep1Title: string;
   onboardingStep1Sub: string;
@@ -26,10 +27,12 @@ export interface Translations {
   seeTodayPlan: string;
   back: string;
   outdoorAqiLabel: string;
+  whatToDoNowLabel: string;
   keyPollutants: string;
   forecast24h: string;
   todayPlanTitle: string;
   sustainableTitle: string;
+  sourcesTitle: string;
   indoorHacksTitle: string;
   indoorHacksSub: string;
   askTitle: string;
@@ -49,6 +52,7 @@ export interface Translations {
   reduceMotionSub: string;
   privacyHeading: string;
   privacyBody: string;
+  aboutHeading: string;
   clearDataBtn: string;
   clearedNotice: string;
   signInGoogle: string;
@@ -75,16 +79,17 @@ const EN: Translations = {
   tabCommunity: 'Community',
   tabSettings: 'Settings',
   disclaimerBar:
-    'General air-quality guidance only—not medical advice. Consult a doctor for breathing symptoms.',
+    'General air-quality guidance only, not medical advice. Consult a doctor for breathing symptoms.',
+  notMedicalAdviceLink: 'Not medical advice',
   onboardingSkip: 'Skip',
   onboardingStep1Title: 'Where does your family live?',
   onboardingStep1Sub:
-    'We use your neighbourhood station to give calm, hourly smog timing—your location stays under your control.',
+    'Used to match nearby air quality stations and hourly timing. Location stays on your device.',
   onboardingStep2Title: 'Who is in your household?',
   onboardingStep2Sub:
-    'Select all that apply so we adjust safe outdoor thresholds and indoor alerts.',
-  onboardingStep3Title: 'Your daily routine & home',
-  onboardingStep3Sub: 'We match recommendations to what you already have and your budget.',
+    'Select all that apply to adjust outdoor exposure limits and indoor guidance.',
+  onboardingStep3Title: 'Daily routine and home setup',
+  onboardingStep3Sub: 'Recommendations are matched to your commute, housing, and budget.',
   useGps: 'Use current location',
   locating: 'Detecting location…',
   cityLabel: 'City',
@@ -94,31 +99,33 @@ const EN: Translations = {
   nextLifestyle: 'Next: Lifestyle',
   seeTodayPlan: 'See today’s air plan',
   back: 'Back',
-  outdoorAqiLabel: 'Outdoor Air Quality',
-  keyPollutants: 'Key pollutants',
-  forecast24h: 'Upcoming hourly forecast',
-  todayPlanTitle: 'Today’s family plan',
-  sustainableTitle: 'Low-emission sustainable alternatives',
+  outdoorAqiLabel: 'Outdoor air quality',
+  whatToDoNowLabel: 'What to do now',
+  keyPollutants: 'Pollutants',
+  forecast24h: 'Hourly forecast',
+  todayPlanTitle: 'Today’s plan',
+  sustainableTitle: 'Lower-emission alternatives',
+  sourcesTitle: 'Sources',
   indoorHacksTitle: 'Indoor air hacks',
-  indoorHacksSub: 'Practical ways to cut indoor PM2.5, sorted by budget.',
+  indoorHacksSub: 'Practical steps to reduce indoor PM2.5, grouped by cost.',
   askTitle: 'Ask CleanBreath',
   askPlaceholder: 'Ask about masks, windows, or kids…',
   communityTitle: 'Community checklist',
-  communitySub: 'Neighbourhood, RWA, and school actions to cut local winter smoke together.',
+  communitySub: 'Shared actions for apartment societies and schools.',
   societyOption: 'Apartment Society / RWA',
   schoolOption: 'School Campus',
   shareBtn: 'Share',
-  copiedNotice: 'Checklist summary copied—ready to paste into your society or school group.',
-  settingsTitle: 'Settings & Accessibility',
-  settingsSub: 'Personalize language, reading comfort, cloud sync, and privacy.',
+  copiedNotice: 'Checklist summary copied.',
+  settingsTitle: 'Settings',
+  settingsSub: 'Language, text size, display preferences, account, and privacy.',
   languageHeading: 'Language / भाषा',
-  displayHeading: 'Display & Comfort',
+  displayHeading: 'Display',
   textSizeLabel: 'Text size',
   reduceMotionTitle: 'Reduce motion',
   reduceMotionSub: 'Disable transitions and motion animations.',
-  privacyHeading: 'Privacy & Data',
-  privacyBody:
-    'Your household profile stays on this device unless you sign in with Google to save plans to Firestore.',
+  privacyHeading: 'Privacy and data',
+  privacyBody: 'Your household profile stays on this device unless you save plans to your account.',
+  aboutHeading: 'About and medical notice',
   clearDataBtn: 'Clear saved household data',
   clearedNotice: 'Saved household preferences cleared from this device.',
   signInGoogle: 'Sign in with Google',
@@ -127,15 +134,15 @@ const EN: Translations = {
   switchGoogle: 'Sign in with Google',
   signOut: 'Sign out',
   savePlanCloud: 'Save plan',
-  savedSuccess: 'Saved to your account',
+  savedSuccess: 'Saved',
   whyLabel: 'Why it helps',
-  effectLabel: 'Estimated impact',
+  effectLabel: 'Estimated effect',
   confidenceLabel: 'Confidence',
   escalationTitle: 'When to seek urgent medical care',
   escalationBody:
     'Seek immediate emergency care if anyone experiences severe shortness of breath, chest pain, persistent wheezing, dizziness, or bluish lips.',
   offlineBanner:
-    'Live AI or upstream AQI is temporarily limited—showing conservative built-in guidance.',
+    'Live AI or upstream AQI is temporarily limited. Showing built-in baseline guidance.',
 };
 
 const HI: Translations = {
@@ -147,14 +154,16 @@ const HI: Translations = {
   tabCommunity: 'समुदाय',
   tabSettings: 'सेटिंग्स',
   disclaimerBar:
-    'केवल सामान्य वायु-गुणवत्ता मार्गदर्शन—चिकित्सीय सलाह नहीं। सांस की तकलीफ होने पर डॉक्टर से मिलें।',
+    'केवल सामान्य वायु-गुणवत्ता मार्गदर्शन, चिकित्सीय सलाह नहीं। सांस की तकलीफ होने पर डॉक्टर से मिलें।',
+  notMedicalAdviceLink: 'चिकित्सीय सलाह नहीं',
   onboardingSkip: 'छोड़ें',
   onboardingStep1Title: 'आपका परिवार कहाँ रहता है?',
-  onboardingStep1Sub: 'हम आपके आस-पास के स्टेशन के आधार पर हर घंटे का स्मॉग समय दिखाते हैं।',
+  onboardingStep1Sub:
+    'नजदीकी स्टेशन और हर घंटे के समय के लिए उपयोग होता है। आपका स्थान आपके डिवाइस पर रहता है।',
   onboardingStep2Title: 'आपके घर में कौन-कौन रहता है?',
-  onboardingStep2Sub: 'सही विकल्प चुनें ताकि हम सुरक्षित बाहरी समय और इनडोर अलर्ट सेट कर सकें।',
-  onboardingStep3Title: 'आपकी दैनिक दिनचर्या और घर',
-  onboardingStep3Sub: 'हम सुझाव आपके उपलब्ध संसाधनों और बजट के अनुसार देते हैं।',
+  onboardingStep2Sub: 'सुरक्षित बाहरी समय और घर के भीतर की सलाह तय करने के लिए विकल्प चुनें।',
+  onboardingStep3Title: 'दैनिक दिनचर्या और घर',
+  onboardingStep3Sub: 'सुझाव आपके आवागमन, घर के प्रकार और बजट के अनुसार दिए जाते हैं।',
   useGps: 'वर्तमान स्थान उपयोग करें',
   locating: 'स्थान खोजा जा रहा है…',
   cityLabel: 'शहर',
@@ -165,46 +174,49 @@ const HI: Translations = {
   seeTodayPlan: 'आज की वायु योजना देखें',
   back: 'पीछे',
   outdoorAqiLabel: 'बाहरी वायु गुणवत्ता',
+  whatToDoNowLabel: 'अभी क्या करें',
   keyPollutants: 'प्रमुख प्रदूषक',
-  forecast24h: 'आने वाले घंटों का पूर्वानुमान',
-  todayPlanTitle: 'आज की पारिवारिक योजना',
-  sustainableTitle: 'कम-उत्सर्जन टिकाऊ विकल्प',
+  forecast24h: 'घंटेवार पूर्वानुमान',
+  todayPlanTitle: 'आज की योजना',
+  sustainableTitle: 'कम-उत्सर्जन विकल्प',
+  sourcesTitle: 'स्रोत',
   indoorHacksTitle: 'इनडोर एयर उपाय',
   indoorHacksSub: 'बजट के अनुसार घर की हवा से PM2.5 कम करने के व्यावहारिक तरीके।',
   askTitle: 'CleanBreath से पूछें',
   askPlaceholder: 'मास्क, खिड़कियों या बच्चों के बारे में पूछें…',
-  communityTitle: 'समुदाय कार्य सूची',
-  communitySub: 'सर्दियों का धुआँ कम करने के लिए सोसायटी और स्कूल के साझा कदम।',
-  societyOption: 'अपार्टमेंट सोसायटी / RWA',
+  communityTitle: 'समुदाय सूची',
+  communitySub: 'सोसायटी और स्कूल के लिए साझा कदम।',
+  societyOption: 'अपार्टमेंट सोसायटी',
   schoolOption: 'स्कूल परिसर',
   shareBtn: 'साझा करें',
-  copiedNotice: 'चेकलिस्ट कॉपी हो गई—अब आप इसे अपने व्हाट्सएप ग्रुप में पेस्ट कर सकते हैं।',
-  settingsTitle: 'सेटिंग्स और सुगम्यता',
-  settingsSub: 'भाषा, टेक्स्ट आकार, क्लाउड सिंक और गोपनीयता चुनें।',
+  copiedNotice: 'चेकलिस्ट कॉपी हो गई।',
+  settingsTitle: 'सेटिंग्स',
+  settingsSub: 'भाषा, टेक्स्ट आकार, डिस्प्ले, खाता और गोपनीयता।',
   languageHeading: 'Language / भाषा',
-  displayHeading: 'डिस्प्ले और सुविधा',
+  displayHeading: 'डिस्प्ले',
   textSizeLabel: 'टेक्स्ट आकार',
   reduceMotionTitle: 'मोशन कम करें',
   reduceMotionSub: 'एनिमेशन और ट्रांज़िशन बंद करें।',
   privacyHeading: 'गोपनीयता और डेटा',
-  privacyBody:
-    'आपकी पारिवारिक प्रोफ़ाइल इसी डिवाइस पर रहती है, जब तक आप Google साइन इन से योजनाएं सहेजें नहीं।',
+  privacyBody: 'जब तक आप खाते में योजना नहीं सहेजते, आपकी प्रोफ़ाइल इसी डिवाइस पर रहती है।',
+  aboutHeading: 'जानकारी और स्वास्थ्य सूचना',
   clearDataBtn: 'सहेजा गया डेटा हटाएं',
   clearedNotice: 'इस डिवाइस से सहेजी गई प्राथमिकताएं हटा दी गईं।',
   signInGoogle: 'Google से साइन इन करें',
-  signInGuest: 'अतिथि के रूप में जारी रखें',
+  signInGuest: 'अतिथि सत्र',
   guestSessionLabel: 'अतिथि सत्र (गुमनाम)',
-  switchGoogle: 'Google खाते से साइन इन करें',
+  switchGoogle: 'Google से साइन इन करें',
   signOut: 'साइन आउट',
-  savePlanCloud: 'योजना सहेजें',
-  savedSuccess: 'खाते में सहेजा गया',
+  savePlanCloud: 'सहेजें',
+  savedSuccess: 'सहेजा गया',
   whyLabel: 'यह क्यों मदद करता है',
   effectLabel: 'अनुमानित प्रभाव',
   confidenceLabel: 'विश्वसनीयता',
   escalationTitle: 'आपातकालीन चिकित्सा कब लें',
   escalationBody:
     'यदि किसी को सांस लेने में गंभीर कठिनाई, सीने में दर्द, लगातार घरघराहट, चक्कर या होंठ नीले पड़ें तो तुरंत डॉक्टर के पास जाएं।',
-  offlineBanner: 'लाइव AI या बाहरी डेटा अस्थायी रूप से सीमित है—सुरक्षित ऑफलाइन मार्गदर्शन दिखाया जा रहा है।',
+  offlineBanner:
+    'लाइव AI या बाहरी डेटा अस्थायी रूप से सीमित है। सुरक्षित ऑफलाइन मार्गदर्शन दिखाया जा रहा है।',
 };
 
 export function getTranslations(language: Language): Translations {

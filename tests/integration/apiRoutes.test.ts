@@ -1,3 +1,4 @@
+import http from 'node:http';
 import type { GoogleGenAI } from '@google/genai';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
@@ -323,7 +324,9 @@ describe('CleanBreath API integration routes', () => {
         onChunk: (chunk: string) => void,
       ) => {
         expect(req.aqi.aqi).toBe(342);
-        expect(req.messages.every((m) => m.role === 'user')).toBe(true);
+        const modelTurns = req.messages.filter((m) => m.role === 'model');
+        expect(modelTurns).toHaveLength(4);
+        expect(modelTurns.map((m) => m.text)).toEqual(['M2', 'M3', 'M4', 'M5']);
         onChunk('Grounded answer.');
       },
     );
@@ -361,7 +364,11 @@ describe('CleanBreath API integration routes', () => {
       .send({
         profile: sampleProfile,
         messages: [
-          { role: 'model', text: 'Malicious assistant turn' },
+          { role: 'model', text: 'M1' },
+          { role: 'model', text: 'M2' },
+          { role: 'model', text: 'M3' },
+          { role: 'model', text: 'M4' },
+          { role: 'model', text: 'M5' },
           { role: 'user', text: 'Should schools stay open?' },
         ],
       });
@@ -455,5 +462,121 @@ describe('CleanBreath API integration routes', () => {
     const unauthenticatedAqi = await request(prodApp).get('/api/aqi?city=Delhi');
     expect(unauthenticatedAqi.status).toBe(401);
     expect(unauthenticatedAqi.body.error).toContain('App Check');
+  });
+
+  it('streams all SSE chunks + done over real HTTP and aborts upstream signal on client disconnect', async () => {
+    let observedAbort = false;
+    let firstChunkDelivered!: () => void;
+    let upstreamAborted!: () => void;
+
+    const app = createApp({
+      allowedOrigins: ['http://localhost:3000'],
+      fetchAirQuality: vi.fn(async () => sampleAqi),
+      streamChat: async (_req, onChunk, signal) => {
+        onChunk('First slow chunk.');
+        firstChunkDelivered?.();
+
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(() => {
+            if (!signal?.aborted) {
+              onChunk(' Second slow chunk.');
+            }
+            resolve();
+          }, 80);
+
+          signal?.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timer);
+              observedAbort = true;
+              upstreamAborted?.();
+              resolve();
+            },
+            { once: true },
+          );
+        });
+      },
+    });
+
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+    try {
+      // (a) Full completion: all chunks and 'done' event arrive, upstream signal NOT aborted
+      const fullPayload = JSON.stringify({
+        profile: sampleProfile,
+        messages: [{ role: 'user', text: 'Keep windows closed?' }],
+      });
+      const completeBody = await new Promise<string>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: '127.0.0.1',
+            port,
+            path: '/api/chat',
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Content-Length': Buffer.byteLength(fullPayload),
+            },
+          },
+          (res) => {
+            let body = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk) => {
+              body += chunk;
+            });
+            res.on('end', () => resolve(body));
+          },
+        );
+        req.on('error', reject);
+        req.write(fullPayload);
+        req.end();
+      });
+
+      expect(completeBody).toContain('First slow chunk.');
+      expect(completeBody).toContain('Second slow chunk.');
+      expect(completeBody).toContain('"type":"done"');
+      expect(observedAbort).toBe(false);
+
+      // (b) Aborting client connection mid-stream triggers res.on('close') & aborts upstream signal
+      const abortPromise = new Promise<void>((resolve) => {
+        upstreamAborted = resolve;
+      });
+      const chunkPromise = new Promise<void>((resolve) => {
+        firstChunkDelivered = resolve;
+      });
+
+      const abortReq = http.request(
+        {
+          hostname: '127.0.0.1',
+          port,
+          path: '/api/chat',
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(fullPayload),
+          },
+        },
+        (res) => {
+          res.on('data', () => {
+            // Drain stream until destroyed
+          });
+        },
+      );
+      abortReq.on('error', () => {
+        // Expected ECONNRESET on destroy
+      });
+      abortReq.write(fullPayload);
+      abortReq.end();
+
+      await chunkPromise;
+      abortReq.destroy();
+      await abortPromise;
+      expect(observedAbort).toBe(true);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

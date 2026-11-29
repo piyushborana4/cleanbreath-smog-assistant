@@ -7,40 +7,40 @@ interface ImpactExplainerProps {
 }
 
 /**
- * Renders transparent impact justification (Why, Estimated Effect, Confidence)
- * using Stitch contrast-safe surface and typography tokens.
+ * Consistent transparent impact block: Why it helps (1 sentence), Estimated effect (tabular),
+ * and Confidence (Low/Medium/High tag shown once without repeated wording).
  */
 export function ImpactExplainer({ impact, t }: ImpactExplainerProps) {
-  const confidenceText =
-    impact.confidence === 'high'
-      ? 'High confidence'
-      : impact.confidence === 'medium'
-        ? 'Medium confidence'
-        : 'Low confidence';
+  const confidenceWord =
+    impact.confidence === 'high' ? 'High' : impact.confidence === 'medium' ? 'Medium' : 'Low';
 
   return (
-    <div className="mt-gutter-sm space-y-1.5 border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-sm text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-      <dl className="space-y-1.5">
-        <div>
-          <dt className="inline font-label text-light-on-surface dark:text-dark-on-surface">
-            {t.whyLabel}:{' '}
-          </dt>
-          <dd className="inline font-body">{impact.why}</dd>
-        </div>
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <dt className="inline font-label text-light-good dark:text-dark-good">
+    <div className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5 text-[0.875rem] leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <p className="font-body text-pretty">
+        <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+          {t.whyLabel}:{' '}
+        </span>
+        {impact.why}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="tabular-nums">
+          <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
             {t.effectLabel}:{' '}
-          </dt>
-          <dd className="inline font-label text-light-good dark:text-dark-good tabular-nums">
+          </span>
+          <span className="font-medium text-light-primary dark:text-dark-primary">
             {impact.estimatedEffect}
-          </dd>
-          <dt className="inline font-label text-light-on-surface dark:text-dark-on-surface">
-            · {t.confidenceLabel}:{' '}
-          </dt>
-          <dd className="inline font-label">{confidenceText}</dd>
-        </div>
-      </dl>
-      <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+            {t.confidenceLabel}:
+          </span>
+          <span className="inline-block px-2 py-0.5 rounded-[6px] border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-medium text-[0.8125rem] text-light-on-surface dark:text-dark-on-surface">
+            {confidenceWord}
+          </span>
+        </span>
+      </div>
+      <p className="text-[0.8125rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
         {impact.isEstimateDisclaimer}
       </p>
     </div>

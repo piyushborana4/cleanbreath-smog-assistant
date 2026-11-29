@@ -3,7 +3,11 @@ import { ChatRequestSchema, type ChatRequest } from '../../shared/schemas/chat.s
 import type { AirQualitySnapshot, AqiQuery } from '../../shared/schemas/aqi.schema';
 import { validateBody } from '../middleware/validate';
 import { createAiRateLimiter } from '../middleware/security';
-import { formatSafeChatError, streamGroundedChat } from '../services/chatService';
+import {
+  formatSafeChatError,
+  retainBoundedChatHistory,
+  streamGroundedChat,
+} from '../services/chatService';
 import { getLiveAirQuality } from '../services/aqiService';
 import type { GeminiClientOptions } from '../services/geminiClient';
 
@@ -74,9 +78,11 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
 
       const controller = new AbortController();
       let closed = false;
-      req.on('close', () => {
-        closed = true;
-        controller.abort();
+      res.on('close', () => {
+        if (!res.writableEnded) {
+          closed = true;
+          controller.abort();
+        }
       });
 
       try {
@@ -91,7 +97,7 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
         const serverRequest: ChatRequest & { aqi: AirQualitySnapshot } = {
           ...body,
           aqi: serverAqi,
-          messages: (body.messages ?? []).filter((m) => m.role === 'user'),
+          messages: retainBoundedChatHistory(body.messages ?? []),
         };
 
         await streamer(

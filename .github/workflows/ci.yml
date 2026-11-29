@@ -52,6 +52,35 @@ jobs:
       - name: Production Build (Client + Server)
         run: npm run build
 
+      - name: Production Server Smoke Test (GET / returns 200 HTML)
+        run: |
+          node -e "import('node:child_process').then(async ({spawn}) => {
+            const srv = spawn('node', ['dist-server/server.js'], {
+              env: { ...process.env, NODE_ENV: 'production', PORT: '3105' },
+              stdio: 'inherit'
+            });
+            try {
+              let ok = false;
+              for (let i = 0; i < 20; i++) {
+                try {
+                  const res = await fetch('http://127.0.0.1:3105/');
+                  const html = await res.text();
+                  if (res.status === 200 && res.headers.get('content-type')?.includes('text/html') && html.includes('<!doctype html>')) {
+                    ok = true;
+                    break;
+                  }
+                } catch {}
+                await new Promise(r => setTimeout(r, 250));
+              }
+              if (!ok) {
+                console.error('Expected GET / to return 200 HTML from dist/index.html');
+                process.exitCode = 1;
+              }
+            } finally {
+              srv.kill('SIGTERM');
+            }
+          })"
+
       - name: Dependency Security Audit
         run: npm audit --audit-level=high
 

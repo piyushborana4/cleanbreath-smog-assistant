@@ -15,22 +15,20 @@ interface CommunityChecklistProps {
   user: User | null;
   onSwitchSetting: (setting: CommunitySetting) => void;
   onPublishCloud: () => Promise<string | null>;
-  onSignInGuest: () => void;
+  onSignInGuest?: () => void;
 }
 
 /**
- * Stitch Community Checklist screen for Apartment Society / RWA and School Campus
- * winter smog coordination with shareable summary and interactive progress tracking.
+ * Editorial Community Checklist screen for Apartment Society / RWA and School Campus
+ * with segmented mode toggle, silent auth on save, shareable summary, and hairline list rows.
  */
 export function CommunityChecklist({
   checklist,
   setting,
   loading,
   t,
-  user,
   onSwitchSetting,
   onPublishCloud,
-  onSignInGuest,
 }: CommunityChecklistProps) {
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
@@ -59,29 +57,31 @@ export function CommunityChecklist({
     if (id) setPublishedId(id);
   };
 
-  const settingPill = (active: boolean) =>
-    active
-      ? 'min-h-12 px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary'
-      : 'min-h-12 px-gutter-lg rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary';
+  const segmentBtn = (active: boolean) =>
+    `min-h-[44px] px-4 py-2 text-[0.875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+      active
+        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+        : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+    }`;
 
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 px-page-margin py-gutter-lg pb-32 flex flex-col gap-gutter-lg focus:outline-none"
+      className="flex-1 px-4 py-6 pb-28 flex flex-col gap-6 focus:outline-none"
     >
-      <div className="flex flex-col gap-gutter-xs">
-        <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg">
+      <div className="flex flex-col gap-1">
+        <h1 className="font-headline font-semibold text-[1.5rem] leading-[1.3] text-light-on-surface dark:text-dark-on-surface">
           {t.communityTitle}
         </h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {t.communitySub}
         </p>
       </div>
 
-      {/* Society vs School Selector */}
+      {/* Society vs School Segmented Control */}
       <div
-        className="flex flex-wrap gap-gutter-sm"
+        className="inline-grid grid-cols-2 self-start w-full sm:w-auto rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden divide-x divide-light-outline-variant dark:divide-dark-outline-variant"
         role="group"
         aria-label="Community checklist setting"
       >
@@ -89,7 +89,7 @@ export function CommunityChecklist({
           type="button"
           aria-pressed={setting === 'apartment_society'}
           onClick={() => onSwitchSetting('apartment_society')}
-          className={settingPill(setting === 'apartment_society')}
+          className={segmentBtn(setting === 'apartment_society')}
         >
           {t.societyOption}
         </button>
@@ -97,56 +97,37 @@ export function CommunityChecklist({
           type="button"
           aria-pressed={setting === 'school'}
           onClick={() => onSwitchSetting('school')}
-          className={settingPill(setting === 'school')}
+          className={segmentBtn(setting === 'school')}
         >
           {t.schoolOption}
         </button>
       </div>
 
-      {/* Progress Summary Card */}
+      {/* Progress Summary */}
       {checklist && (
-        <section className="p-gutter-lg rounded-lg bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex flex-wrap items-center justify-between gap-gutter-md">
+        <section className="p-4 sm:p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="font-headline text-title-md tabular-nums">
+            <p className="font-title font-semibold text-[1.0625rem] text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {activeCount} of {items.length} actions active
             </p>
-            <p className="font-label text-label-md">
+            <p className="font-label text-[0.8125rem] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
               {checklist.locality} · AQI {checklist.aqi}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            {user ? (
-              <button
-                type="button"
-                onClick={() => void handlePublish()}
-                className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-              >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  cloud_upload
-                </span>
-                <span>{publishedId ? 'Saved' : 'Save'}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onSignInGuest}
-                className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-              >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  person_outline
-                </span>
-                <span>{t.signInGuest}</span>
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handlePublish()}
+              className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-[0.875rem] font-medium shrink-0 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface"
+            >
+              {publishedId ? t.savedSuccess : t.savePlanCloud}
+            </button>
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                share
-              </span>
-              <span>{t.shareBtn}</span>
+              {t.shareBtn}
             </button>
           </div>
         </section>
@@ -155,7 +136,7 @@ export function CommunityChecklist({
       {copied && (
         <div
           role="status"
-          className="p-gutter-md rounded-md bg-light-good-container dark:bg-dark-good-container text-light-on-good-container dark:text-dark-on-good-container font-label text-label-md"
+          className="p-3 rounded-[8px] bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-[0.875rem] font-medium"
         >
           {t.copiedNotice}
         </div>
@@ -164,32 +145,37 @@ export function CommunityChecklist({
       {loading && (
         <p
           aria-live="polite"
-          className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant"
         >
           Updating community checklist…
         </p>
       )}
 
       {checklist && (
-        <section aria-label="Neighbourhood checklist items" className="flex flex-col gap-gutter-sm">
+        <section
+          aria-label="Neighbourhood checklist items"
+          className="rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden"
+        >
           {items.map((item) => {
             const checked = Boolean(checkedIds[item.id]);
             return (
               <label
                 key={item.id}
-                className="min-h-12 p-gutter-lg rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-start gap-gutter-md cursor-pointer"
+                className="min-h-[44px] p-4 sm:p-5 flex items-start gap-3 cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
               >
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={() => handleToggle(item.id)}
-                  className="mt-1 w-6 h-6 rounded-sm text-light-primary focus:ring-light-primary shrink-0"
+                  className="mt-1 w-5 h-5 rounded-[4px] accent-light-primary dark:accent-dark-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 />
-                <div className="flex-1">
-                  <p className="font-label text-label-sm text-light-primary dark:text-dark-primary">
+                <div className="flex-1 min-w-0">
+                  <p className="font-label text-[0.8125rem] font-medium text-light-primary dark:text-dark-primary">
                     {item.audience} · {item.frequency}
                   </p>
-                  <p className="font-title text-title-md mt-0.5">{item.action}</p>
+                  <p className="font-title font-semibold text-[1rem] text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {item.action}
+                  </p>
                   <ImpactExplainer impact={item.impact} t={t} />
                 </div>
               </label>

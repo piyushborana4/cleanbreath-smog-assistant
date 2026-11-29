@@ -16,7 +16,8 @@ interface OnboardingLocationStepProps {
 }
 
 /**
- * Step 1 of OnboardingWizard: city/locality search, GPS lookup, and nearby monitoring presets.
+ * Step 1 of OnboardingWizard: city/locality inputs, geolocation lookup,
+ * and plain radio rows for nearby monitoring stations.
  */
 export function OnboardingLocationStep({
   profile,
@@ -31,46 +32,40 @@ export function OnboardingLocationStep({
   onSelectStation,
 }: OnboardingLocationStepProps) {
   return (
-    <section className="flex flex-col gap-gutter-lg" aria-labelledby="step1-heading">
-      <div className="flex flex-col gap-gutter-xs">
+    <section className="flex flex-col gap-6" aria-labelledby="step1-heading">
+      <div className="flex flex-col gap-1">
         <h1
           id="step1-heading"
-          className="font-headline text-headline-lg-mobile md:text-headline-lg text-balance"
+          className="font-headline font-semibold text-[1.5rem] leading-[1.3] text-light-on-surface dark:text-dark-on-surface"
         >
           {t.onboardingStep1Title}
         </h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+        <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {t.onboardingStep1Sub}
         </p>
       </div>
 
-      <div className="flex flex-col gap-gutter-sm">
-        <label
-          htmlFor="location-search"
-          className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
-        >
-          Search city or locality (e.g. Rohini Sector 13, New Delhi)
-        </label>
-        <div className="relative flex items-center">
-          <span
-            className="material-symbols-outlined absolute left-4 text-light-on-surface-variant dark:text-dark-on-surface-variant"
-            aria-hidden="true"
+      <div className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="location-search"
+            className="font-label text-[0.8125rem] font-medium text-light-on-surface dark:text-dark-on-surface"
           >
-            search
-          </span>
+            Search city or locality (e.g. Rohini Sector 13, New Delhi)
+          </label>
           <input
             id="location-search"
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchInput(e.target.value)}
             placeholder="e.g. Rohini Sector 13, New Delhi"
-            className="w-full min-h-12 pl-12 pr-4 py-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+            className="w-full min-h-[44px] px-3 py-2 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-gutter-xs">
-          <div>
-            <label htmlFor="city-input" className="block font-label text-label-sm mb-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="city-input" className="font-label text-[0.8125rem] font-medium">
               {t.cityLabel}
             </label>
             <input
@@ -89,11 +84,11 @@ export function OnboardingLocationStep({
                   },
                 })
               }
-              className="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="w-full min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
           </div>
-          <div>
-            <label htmlFor="locality-input" className="block font-label text-label-sm mb-1">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="locality-input" className="font-label text-[0.8125rem] font-medium">
               {t.localityLabel}
             </label>
             <input
@@ -112,94 +107,74 @@ export function OnboardingLocationStep({
                   },
                 })
               }
-              className="w-full min-h-12 px-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+              className="w-full min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onGeolocate}
-          disabled={locating}
-          aria-describedby={geoError ? 'geo-error-msg' : undefined}
-          className="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-lg self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary disabled:opacity-60"
-        >
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-            my_location
-          </span>
-          <span>{locating ? t.locating : t.useGps}</span>
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={onGeolocate}
+            disabled={locating}
+            aria-describedby={geoError ? 'geo-error-msg' : undefined}
+            className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[8px] bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary disabled:opacity-60"
+          >
+            {locating ? t.locating : t.useGps}
+          </button>
+        </div>
 
         {geoError && (
           <p
             id="geo-error-msg"
             role="status"
-            className="font-label text-label-md text-light-caution dark:text-dark-caution"
+            className="font-label text-[0.875rem] font-medium text-light-caution dark:text-dark-caution"
           >
             {geoError}
           </p>
         )}
       </div>
 
-      <div className="flex flex-col gap-gutter-sm">
-        <h2 className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
+        <legend className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
           Nearby monitoring stations
-        </h2>
-        <div
-          className="grid grid-cols-1 gap-gutter-sm"
-          role="radiogroup"
-          aria-label="Select monitoring station"
-        >
-          {displayPresets.map((preset) => {
+        </legend>
+        <div className="rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden">
+          {displayPresets.map((preset, index) => {
             const selected =
               profile.location.locality.toLowerCase() === preset.locality.toLowerCase() &&
               profile.location.city.toLowerCase() === preset.city.toLowerCase();
+            const radioId = `station-preset-${index}`;
             return (
-              <button
+              <div
                 key={`${preset.locality}-${preset.city}`}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onSelectStation(preset)}
-                className={`min-h-12 p-gutter-lg rounded-md flex items-center justify-between gap-gutter-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+                className={`min-h-[44px] flex items-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container ${
                   selected
-                    ? 'bg-light-secondary-container dark:bg-dark-secondary-container border-2 border-light-primary dark:border-dark-primary'
-                    : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant'
+                    ? 'bg-light-secondary-container/40 dark:bg-dark-secondary-container/40'
+                    : ''
                 }`}
               >
-                <div className="flex items-center gap-gutter-md">
-                  <span
-                    className={`material-symbols-outlined ${
-                      selected
-                        ? 'text-light-primary dark:text-dark-primary'
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    location_on
+                <input
+                  id={radioId}
+                  type="radio"
+                  name="monitoring-station"
+                  checked={selected}
+                  onChange={() => onSelectStation(preset)}
+                  className="ml-4 w-5 h-5 accent-light-primary dark:accent-dark-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                />
+                <label htmlFor={radioId} className="flex-1 min-w-0 p-4 pl-3 cursor-pointer">
+                  <span className="block font-title font-semibold text-[1rem] text-light-on-surface dark:text-dark-on-surface">
+                    {preset.locality}, {preset.city}
                   </span>
-                  <div>
-                    <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                      {preset.locality}, {preset.city}
-                    </p>
-                    <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {preset.meta}
-                    </p>
-                  </div>
-                </div>
-                {selected && (
-                  <span
-                    className="material-symbols-outlined text-light-primary dark:text-dark-primary"
-                    aria-hidden="true"
-                  >
-                    check_circle
+                  <span className="block font-body text-[0.8125rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {preset.meta}
                   </span>
-                )}
-              </button>
+                </label>
+              </div>
             );
           })}
         </div>
-      </div>
+      </fieldset>
     </section>
   );
 }

@@ -1,12 +1,8 @@
 import express from 'express';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { loadServerConfig } from './src/server/config/env';
 import { createApp } from './src/server/app';
 import { logError, logInfo } from './src/server/utils/logger';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 async function startServer(): Promise<void> {
   const config = loadServerConfig();
@@ -37,7 +33,7 @@ async function startServer(): Promise<void> {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath, { maxAge: '1d' }));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

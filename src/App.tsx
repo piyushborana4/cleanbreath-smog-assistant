@@ -54,8 +54,8 @@ function loadCompletedActions(): Record<string, boolean> {
 }
 
 /**
- * CleanBreath root application shell implementing the Google Stitch 6-screen flow
- * with WCAG 2.2 AA accessibility, dark/light themes, EN/HI switching, and live AI/AQI wiring.
+ * CleanBreath root application shell with editorial public-health layout,
+ * WCAG 2.2 AA accessibility, dark/light themes, EN/HI switching, and live AI/AQI wiring.
  */
 export default function App() {
   const {
@@ -110,13 +110,13 @@ export default function App() {
       return;
     }
     const labels: Record<ActiveView, string> = {
-      dashboard: 'Today’s Air Quality Dashboard',
+      dashboard: 'Today’s Air Quality',
       onboarding: 'Household Profile Setup',
-      detail: 'Recommendation Impact Detail',
+      detail: 'Recommendation Detail',
       hacks: 'Indoor Air Hacks',
-      chat: 'Ask CleanBreath Assistant',
+      chat: 'Ask CleanBreath',
       community: 'Community Checklist',
-      settings: 'Settings & Accessibility',
+      settings: 'Settings',
     };
     setRouteAnnouncement(labels[view]);
     const frame = window.requestAnimationFrame(() => {
@@ -197,12 +197,21 @@ export default function App() {
         ? 'dashboard'
         : view;
 
+  const openAboutDisclaimer = () => {
+    setView('settings');
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        document.getElementById('about-disclaimer')?.scrollIntoView({ behavior: 'auto' });
+      }, 60);
+    });
+  };
+
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
       <ErrorBoundary>
         <div
           id="top"
-          className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body text-body-md antialiased"
+          className="min-h-screen bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body text-[1rem] leading-[1.55] antialiased"
         >
           <a href="#main-content" className="skip-link">
             {t.skipToContent}
@@ -214,19 +223,19 @@ export default function App() {
           {quotaExceeded && (
             <div
               role="status"
-              className="sticky top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-950 shadow-sm md:text-sm"
+              className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-4 py-2 text-center text-[0.875rem] text-light-on-surface dark:text-dark-on-surface"
             >
               <span>
-                Google Maps Platform quota reached. If you are the app owner, visit{' '}
+                Google Maps Platform quota reached. Visit{' '}
                 <a
                   href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-amber-950 underline hover:text-amber-800"
+                  className="font-medium text-light-primary dark:text-dark-primary underline"
                 >
                   maps developer site
                 </a>{' '}
-                for instructions to update your account. Fallback live AQI remains active.
+                for account instructions. Fallback live AQI remains active.
               </span>
             </div>
           )}
@@ -238,9 +247,9 @@ export default function App() {
                   id="main-content"
                   tabIndex={-1}
                   aria-busy="true"
-                  className="flex-1 px-page-margin py-gutter-lg max-w-3xl mx-auto"
+                  className="flex-1 px-4 py-6 max-w-[720px] mx-auto"
                 >
-                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <p className="font-body text-[1rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Loading household setup…
                   </p>
                 </main>
@@ -267,9 +276,9 @@ export default function App() {
                   id="main-content"
                   tabIndex={-1}
                   aria-busy="true"
-                  className="flex-1 px-page-margin py-gutter-lg max-w-3xl mx-auto"
+                  className="flex-1 px-4 py-6 max-w-[720px] mx-auto"
                 >
-                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <p className="font-body text-[1rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Loading action details…
                   </p>
                 </main>
@@ -283,6 +292,7 @@ export default function App() {
                 onToggleDone={handleToggleDone}
                 onBack={() => setView(selectedDetail.returnTab)}
                 onToggleTheme={toggleTheme}
+                onOpenDisclaimer={openAboutDisclaimer}
               />
             </Suspense>
           ) : (
@@ -292,10 +302,14 @@ export default function App() {
               language={profile.language}
               theme={theme}
               t={t}
+              user={user}
               onSelectTab={(tab) => setView(tab)}
               onOpenOnboarding={() => setView('onboarding')}
               onToggleTheme={toggleTheme}
               onToggleLanguage={toggleLanguage}
+              onSignIn={() => void handleSignIn()}
+              onSignOut={() => void handleSignOut()}
+              onOpenDisclaimer={openAboutDisclaimer}
             >
               {view === 'dashboard' && (
                 <DashboardView
@@ -324,12 +338,8 @@ export default function App() {
               {view === 'hacks' && (
                 <Suspense
                   fallback={
-                    <div
-                      aria-busy="true"
-                      aria-live="polite"
-                      className="flex-1 px-page-margin py-gutter-lg"
-                    >
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <div aria-busy="true" aria-live="polite" className="flex-1 px-4 py-6">
+                      <p className="font-body text-[1rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         Loading indoor air hacks…
                       </p>
                     </div>
@@ -350,13 +360,9 @@ export default function App() {
               {view === 'chat' && (
                 <Suspense
                   fallback={
-                    <div
-                      aria-busy="true"
-                      aria-live="polite"
-                      className="flex-1 px-page-margin py-gutter-lg"
-                    >
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Loading interactive assistant…
+                    <div aria-busy="true" aria-live="polite" className="flex-1 px-4 py-6">
+                      <p className="font-body text-[1rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Loading assistant…
                       </p>
                     </div>
                   }
@@ -368,12 +374,8 @@ export default function App() {
               {view === 'community' && (
                 <Suspense
                   fallback={
-                    <div
-                      aria-busy="true"
-                      aria-live="polite"
-                      className="flex-1 px-page-margin py-gutter-lg"
-                    >
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <div aria-busy="true" aria-live="polite" className="flex-1 px-4 py-6">
+                      <p className="font-body text-[1rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         Loading community checklist…
                       </p>
                     </div>
@@ -395,12 +397,8 @@ export default function App() {
               {view === 'settings' && (
                 <Suspense
                   fallback={
-                    <div
-                      aria-busy="true"
-                      aria-live="polite"
-                      className="flex-1 px-page-margin py-gutter-lg"
-                    >
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <div aria-busy="true" aria-live="polite" className="flex-1 px-4 py-6">
+                      <p className="font-body text-[1rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         Loading settings…
                       </p>
                     </div>

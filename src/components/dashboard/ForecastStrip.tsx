@@ -8,41 +8,51 @@ interface ForecastStripProps {
 }
 
 /**
- * Horizontal hourly AQI forecast strip highlighting cleaner ventilation windows.
+ * Compact hourly AQI forecast grid colored strictly by each hour's actual AQI category,
+ * labeled with the category word, and marking optimal windows with a "Best time" text label.
  */
 export function ForecastStrip({ forecast, t }: ForecastStripProps) {
   if (forecast.length === 0) return null;
 
   return (
-    <section aria-labelledby="forecast-heading" className="flex flex-col gap-gutter-sm">
-      <h2 id="forecast-heading" className="font-headline text-title-md">
+    <section aria-labelledby="forecast-heading" className="flex flex-col gap-3">
+      <h2
+        id="forecast-heading"
+        className="font-headline font-semibold text-[1.25rem] leading-[1.35] text-light-on-surface dark:text-dark-on-surface"
+      >
         {t.forecast24h}
       </h2>
+
       <ul
-        className="flex gap-gutter-sm overflow-x-auto pb-gutter-xs list-none p-0 m-0"
+        className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 list-none p-0 m-0"
         aria-label="Hourly AQI forecast"
       >
         {forecast.map((point) => {
           const bandStyle = getAqiBannerStyle(point.category);
-          const cardSurface = point.isLowerPollutionWindow
-            ? 'bg-light-good-container dark:bg-dark-good-container text-light-on-good-container dark:text-dark-on-good-container'
-            : point.category === 'severe' || point.category === 'very_unhealthy'
-              ? 'bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container'
-              : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low';
-
           return (
             <li
               key={point.hourLabel}
-              className={`min-w-[92px] p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-gutter-xs ${cardSurface}`}
+              className={`p-3 rounded-[12px] border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1 ${bandStyle.badgeClasses}`}
             >
-              <span className="font-label text-label-sm">{point.hourLabel}</span>
-              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                {point.isLowerPollutionWindow ? 'air' : bandStyle.iconName}
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-label text-[0.8125rem] font-medium tabular-nums">
+                  {point.hourLabel}
+                </span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {bandStyle.iconName}
+                </span>
+              </div>
+              <span className="font-headline font-semibold text-[1.25rem] leading-tight tabular-nums">
+                {point.aqi}
               </span>
-              <span className="font-mono text-mono-md tabular-nums">{point.aqi}</span>
-              <span className="font-label text-label-sm">
-                {point.isLowerPollutionWindow ? 'Cleaner' : bandStyle.shortLabel}
+              <span className="font-label text-[0.8125rem] font-medium leading-tight">
+                {bandStyle.shortLabel}
               </span>
+              {point.isLowerPollutionWindow && (
+                <span className="mt-0.5 inline-block self-start px-1.5 py-0.5 rounded-[6px] bg-light-surface/90 dark:bg-dark-surface/90 text-light-on-surface dark:text-dark-on-surface font-label text-[0.75rem] font-semibold">
+                  Best time
+                </span>
+              )}
             </li>
           );
         })}
