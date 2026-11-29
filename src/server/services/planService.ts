@@ -1,4 +1,5 @@
-import { ThinkingLevel, Type, type GoogleGenAI, type Schema } from '@google/genai';
+import { ThinkingLevel, type GoogleGenAI } from '@google/genai';
+import { CACHE_TTL_MS, LIMITS, TIMEOUTS_MS } from '../../shared/constants';
 import type { AirQualitySnapshot } from '../../shared/schemas/aqi.schema';
 import {
   PersonalizedDailyPlanSchema,
@@ -8,125 +9,22 @@ import type { HouseholdProfile } from '../../shared/schemas/profile.schema';
 import { buildFallbackDailyPlan } from '../../shared/utils/impactMath';
 import { buildDailyPlanPrompt } from '../prompts/planPrompt';
 import { buildPlanSystemInstruction } from '../prompts/systemInstructions';
+import { checkAndIncrementAiBudget } from '../utils/aiBudget';
 import { TtlCache } from '../utils/cache';
 import { logInfo } from '../utils/logger';
 import { withTimeoutAndRetry } from '../utils/retry';
 import { hashCacheKey, sanitizePlanOutput } from '../utils/sanitize';
 import { GEMINI_FLASH_MODEL, getGeminiClient, type GeminiClientOptions } from './geminiClient';
+import { DAILY_PLAN_RESPONSE_SCHEMA } from './planResponseSchema';
 
-const PLAN_CACHE_TTL_MS = 30 * 60 * 1000;
-const defaultPlanCache = new TtlCache<PersonalizedDailyPlan>(PLAN_CACHE_TTL_MS, 150);
+const defaultPlanCache = new TtlCache<PersonalizedDailyPlan>(
+  CACHE_TTL_MS.PLAN,
+  LIMITS.PLAN_CACHE_MAX_ENTRIES,
+);
 
-const IMPACT_RESPONSE_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    why: { type: Type.STRING },
-    estimatedEffect: { type: Type.STRING },
-    confidence: { type: Type.STRING, enum: ['low', 'medium', 'high'] },
-    isEstimateDisclaimer: { type: Type.STRING },
-  },
-  required: ['why', 'estimatedEffect', 'confidence', 'isEstimateDisclaimer'],
-};
-
-const DAILY_PLAN_RESPONSE_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    personalizationSummary: { type: Type.STRING },
-    routines: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          period: { type: Type.STRING, enum: ['morning', 'afternoon', 'evening'] },
-          title: { type: Type.STRING },
-          action: { type: Type.STRING },
-          commuteGuidance: { type: Type.STRING },
-          impact: IMPACT_RESPONSE_SCHEMA,
-        },
-        required: ['period', 'title', 'action', 'commuteGuidance', 'impact'],
-      },
-    },
-    outdoorWindow: {
-      type: Type.OBJECT,
-      properties: {
-        recommendedWindow: { type: Type.STRING },
-        avoidWindow: { type: Type.STRING },
-        guidance: { type: Type.STRING },
-        impact: IMPACT_RESPONSE_SCHEMA,
-      },
-      required: ['recommendedWindow', 'avoidWindow', 'guidance', 'impact'],
-    },
-    maskGuidance: {
-      type: Type.OBJECT,
-      properties: {
-        recommendedType: { type: Type.STRING },
-        fitNote: { type: Type.STRING },
-        whoNeedsItMost: { type: Type.STRING },
-        impact: IMPACT_RESPONSE_SCHEMA,
-      },
-      required: ['recommendedType', 'fitNote', 'whoNeedsItMost', 'impact'],
-    },
-    cookingAndVentilation: {
-      type: Type.OBJECT,
-      properties: {
-        bestVentilationTime: { type: Type.STRING },
-        cookingTips: { type: Type.STRING },
-        impact: IMPACT_RESPONSE_SCHEMA,
-      },
-      required: ['bestVentilationTime', 'cookingTips', 'impact'],
-    },
-    indoorHacks: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          rank: { type: Type.INTEGER },
-          title: { type: Type.STRING },
-          costTier: { type: Type.STRING, enum: ['free', 'low_cost', 'moderate'] },
-          steps: { type: Type.STRING },
-          honestyNote: { type: Type.STRING },
-          impact: IMPACT_RESPONSE_SCHEMA,
-        },
-        required: ['rank', 'title', 'costTier', 'steps', 'honestyNote', 'impact'],
-      },
-    },
-    sustainableAlternatives: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          category: {
-            type: Type.STRING,
-            enum: ['transport', 'waste', 'cooking_energy', 'community'],
-          },
-          action: { type: Type.STRING },
-          impact: IMPACT_RESPONSE_SCHEMA,
-        },
-        required: ['title', 'category', 'action', 'impact'],
-      },
-    },
-    safetyNotice: {
-      type: Type.OBJECT,
-      properties: {
-        medicalDisclaimer: { type: Type.STRING },
-        severeSymptomEscalation: { type: Type.STRING },
-      },
-      required: ['medicalDisclaimer', 'severeSymptomEscalation'],
-    },
-  },
-  required: [
-    'personalizationSummary',
-    'routines',
-    'outdoorWindow',
-    'maskGuidance',
-    'cookingAndVentilation',
-    'indoorHacks',
-    'sustainableAlternatives',
-    'safetyNotice',
-  ],
-};
-
+/**
+ * Dependency overrides for testing `generatePersonalizedPlan`.
+ */
 export interface PlanServiceDeps {
   geminiApiKey?: string;
   aiClient?: GoogleGenAI | null;
@@ -148,7 +46,7 @@ export async function generatePersonalizedPlan(
   const cacheKey = hashCacheKey({
     profile,
     aqiBand: aqi.category,
-    aqiBucket: Math.round(aqi.aqi / 15) * 15,
+    aqiBucket: Math.round(aqi.aqi / LIMITS.PLAN_AQI_BUCKET_SIZE) * LIMITS.PLAN_AQI_BUCKET_SIZE,
     dominantPollutant: aqi.dominantPollutant,
   });
 
@@ -160,30 +58,30 @@ export async function generatePersonalizedPlan(
 
   logInfo('plan_cache_miss', { detail: `aqiBand=${aqi.category}` });
   const ai =
-    deps.aiClient !== undefined
-      ? deps.aiClient
-      : getGeminiClient(deps.geminiApiKey, deps.geminiOptions);
-  if (!ai) {
+    deps.aiClient === undefined
+      ? getGeminiClient(deps.geminiApiKey, deps.geminiOptions)
+      : deps.aiClient;
+  if (!ai || !checkAndIncrementAiBudget()) {
     return buildFallbackDailyPlan(profile, aqi);
   }
 
   try {
-    const prompt = buildDailyPlanPrompt(profile, aqi);
-    const systemInstruction = buildPlanSystemInstruction(profile.language);
-
     const response = await withTimeoutAndRetry(
       async () =>
         ai.models.generateContent({
           model: GEMINI_FLASH_MODEL,
-          contents: prompt,
+          contents: buildDailyPlanPrompt(profile, aqi),
           config: {
-            systemInstruction,
+            systemInstruction: buildPlanSystemInstruction(profile.language),
             responseMimeType: 'application/json',
             responseSchema: DAILY_PLAN_RESPONSE_SCHEMA,
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           },
         }),
-      { timeoutMs: deps.timeoutMs ?? 18000, retries: 1 },
+      {
+        timeoutMs: deps.timeoutMs ?? TIMEOUTS_MS.PLAN_GENERATION,
+        retries: LIMITS.RETRY_SINGLE_ATTEMPT,
+      },
     );
 
     const rawText = (response.text ?? '').trim();

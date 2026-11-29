@@ -5,7 +5,7 @@ import { AirQualitySnapshotSchema } from './aqi.schema';
 /**
  * Single message turn in the grounded CleanBreath assistant conversation.
  */
-export const ChatMessageSchema = z.object({
+const ChatMessageSchema = z.object({
   role: z.enum(['user', 'model']),
   text: z.string().trim().min(1).max(600),
 });

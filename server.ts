@@ -25,19 +25,19 @@ async function startServer(): Promise<void> {
     },
   });
 
-  if (config.nodeEnv !== 'production') {
+  if (config.nodeEnv === 'production') {
+    const distPath = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distPath, { maxAge: '1d' }));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath, { maxAge: '1d' }));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
   }
 
   app.listen(config.port, '0.0.0.0', () => {
@@ -45,9 +45,11 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
+try {
+  await startServer();
+} catch (err: unknown) {
   logError('server_start_failed', {
     detail: err instanceof Error ? err.message : String(err),
   });
-  process.exit(1);
-});
+  process.exitCode = 1;
+}

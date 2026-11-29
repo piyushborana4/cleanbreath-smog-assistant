@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { User } from 'firebase/auth';
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AirQualitySnapshot } from '../../src/shared/schemas/aqi.schema';
 import {
@@ -151,7 +151,7 @@ describe('useOnboardingWizard', () => {
     Object.defineProperty(navigator, 'geolocation', { value: originalGeo, configurable: true });
 
     // Multi-step submission
-    const fakeEvent = { preventDefault: vi.fn() } as unknown as FormEvent;
+    const fakeEvent = { preventDefault: vi.fn() } as unknown as SyntheticEvent<HTMLFormElement>;
     act(() => result.current.handleFormSubmit(fakeEvent));
     expect(result.current.step).toBe(2);
     act(() => result.current.handleFormSubmit(fakeEvent));

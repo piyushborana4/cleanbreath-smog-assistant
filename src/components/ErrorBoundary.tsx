@@ -25,8 +25,8 @@ export class ErrorBoundary extends Component<Props, State> {
     };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('CleanBreath ErrorBoundary caught error:', error, info.componentStack);
+  componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Captured in component state; suppress noisy console output in production UI
   }
 
   render(): ReactNode {
@@ -47,7 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => { window.location.reload(); }}
             className="self-start min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface"
           >
             Reload CleanBreath

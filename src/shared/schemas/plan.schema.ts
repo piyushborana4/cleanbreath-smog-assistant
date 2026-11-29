@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { HouseholdProfileSchema } from './profile.schema';
 import { AirQualitySnapshotSchema } from './aqi.schema';
+import { HouseholdProfileSchema } from './profile.schema';
+
+const ConfidenceLevelSchema = z.enum(['low', 'medium', 'high']);
 
 /**
  * Confidence level assigned to every impact estimate.
  */
-export const ConfidenceLevelSchema = z.enum(['low', 'medium', 'high']);
 export type ConfidenceLevel = z.infer<typeof ConfidenceLevelSchema>;
 
 /**
@@ -18,12 +19,12 @@ export const ImpactExplainerSchema = z.object({
   isEstimateDisclaimer: z.string().min(5).max(200),
 });
 
+/**
+ * Quantified exposure-reduction rationale paired with confidence and estimate disclaimer.
+ */
 export type ImpactExplainer = z.infer<typeof ImpactExplainerSchema>;
 
-/**
- * Time-of-day routine entry.
- */
-export const DailyRoutineItemSchema = z.object({
+const DailyRoutineItemSchema = z.object({
   period: z.enum(['morning', 'afternoon', 'evening']),
   title: z.string().min(3).max(120),
   action: z.string().min(5).max(360),
@@ -31,47 +32,32 @@ export const DailyRoutineItemSchema = z.object({
   impact: ImpactExplainerSchema,
 });
 
+/**
+ * Time-of-day routine recommendation item.
+ */
 export type DailyRoutineItem = z.infer<typeof DailyRoutineItemSchema>;
 
-/**
- * Outdoor timing window derived from current AQI and hourly forecast.
- */
-export const OutdoorWindowSchema = z.object({
+const OutdoorWindowSchema = z.object({
   recommendedWindow: z.string().min(3).max(140),
   avoidWindow: z.string().min(3).max(140),
   guidance: z.string().min(5).max(300),
   impact: ImpactExplainerSchema,
 });
 
-export type OutdoorWindow = z.infer<typeof OutdoorWindowSchema>;
-
-/**
- * Mask selection and fit advice tailored to household risk and AQI.
- */
-export const MaskGuidanceSchema = z.object({
+const MaskGuidanceSchema = z.object({
   recommendedType: z.string().min(2).max(120),
   fitNote: z.string().min(5).max(240),
   whoNeedsItMost: z.string().min(5).max(220),
   impact: ImpactExplainerSchema,
 });
 
-export type MaskGuidance = z.infer<typeof MaskGuidanceSchema>;
-
-/**
- * Cooking and home ventilation guidance minimizing indoor particle spikes.
- */
-export const CookingVentilationSchema = z.object({
+const CookingVentilationSchema = z.object({
   bestVentilationTime: z.string().min(3).max(160),
   cookingTips: z.string().min(5).max(300),
   impact: ImpactExplainerSchema,
 });
 
-export type CookingVentilation = z.infer<typeof CookingVentilationSchema>;
-
-/**
- * Ranked, budget-aware indoor air quality hack.
- */
-export const IndoorHackSchema = z.object({
+const IndoorHackSchema = z.object({
   rank: z.number().int().min(1).max(6),
   title: z.string().min(3).max(120),
   costTier: z.enum(['free', 'low_cost', 'moderate']),
@@ -80,29 +66,27 @@ export const IndoorHackSchema = z.object({
   impact: ImpactExplainerSchema,
 });
 
+/**
+ * Ranked, budget-aware indoor air quality hack.
+ */
 export type IndoorHack = z.infer<typeof IndoorHackSchema>;
 
-/**
- * Sustainable low-emission alternative with quantified estimate.
- */
-export const SustainableAlternativeSchema = z.object({
+const SustainableAlternativeSchema = z.object({
   title: z.string().min(3).max(120),
   category: z.enum(['transport', 'waste', 'cooking_energy', 'community']),
   action: z.string().min(5).max(300),
   impact: ImpactExplainerSchema,
 });
 
+/**
+ * Sustainable low-emission alternative with quantified estimate.
+ */
 export type SustainableAlternative = z.infer<typeof SustainableAlternativeSchema>;
 
-/**
- * Mandatory medical safety disclaimer and severe symptom escalation text.
- */
-export const SafetyNoticeSchema = z.object({
+const SafetyNoticeSchema = z.object({
   medicalDisclaimer: z.string().min(10).max(320),
   severeSymptomEscalation: z.string().min(10).max(320),
 });
-
-export type SafetyNotice = z.infer<typeof SafetyNoticeSchema>;
 
 /**
  * Full structured daily plan returned by Gemini and validated by Zod.
@@ -119,6 +103,9 @@ export const PersonalizedDailyPlanSchema = z.object({
   isFallback: z.boolean().optional(),
 });
 
+/**
+ * Validated personalized daily protection plan payload.
+ */
 export type PersonalizedDailyPlan = z.infer<typeof PersonalizedDailyPlanSchema>;
 
 /**
@@ -130,4 +117,7 @@ export const PlanRequestSchema = z.object({
   aqi: AirQualitySnapshotSchema.optional(),
 });
 
+/**
+ * Validated request payload for POST /api/plan.
+ */
 export type PlanRequest = z.infer<typeof PlanRequestSchema>;

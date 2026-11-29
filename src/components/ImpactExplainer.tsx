@@ -1,5 +1,6 @@
 import type { Translations } from '../i18n/translations';
 import type { ImpactExplainer as ImpactExplainerData } from '../shared/schemas/plan.schema';
+import { formatConfidenceLabel } from '../shared/utils/formatters';
 
 interface ImpactExplainerProps {
   impact: ImpactExplainerData;
@@ -11,9 +12,6 @@ interface ImpactExplainerProps {
  * and Confidence (Low/Medium/High tag shown once without repeated wording).
  */
 export function ImpactExplainer({ impact, t }: ImpactExplainerProps) {
-  const confidenceWord =
-    impact.confidence === 'high' ? 'High' : impact.confidence === 'medium' ? 'Medium' : 'Low';
-
   return (
     <div className="mt-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5 text-[0.875rem] leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant">
       <p className="font-body text-pretty">
@@ -36,7 +34,7 @@ export function ImpactExplainer({ impact, t }: ImpactExplainerProps) {
             {t.confidenceLabel}:
           </span>
           <span className="inline-block px-2 py-0.5 rounded-[6px] border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-medium text-[0.8125rem] text-light-on-surface dark:text-dark-on-surface">
-            {confidenceWord}
+            {formatConfidenceLabel(impact.confidence)}
           </span>
         </span>
       </div>

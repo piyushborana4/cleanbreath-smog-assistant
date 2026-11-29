@@ -1,16 +1,21 @@
-import { Router } from 'express';
-import { ChatRequestSchema, type ChatRequest } from '../../shared/schemas/chat.schema';
+import { Router, type Request, type Response } from 'express';
+import { API_ROUTES, LIMITS } from '../../shared/constants';
 import type { AirQualitySnapshot, AqiQuery } from '../../shared/schemas/aqi.schema';
-import { validateBody } from '../middleware/validate';
+import { ChatRequestSchema, type ChatRequest } from '../../shared/schemas/chat.schema';
 import { createAiRateLimiter } from '../middleware/security';
+import { validateBody } from '../middleware/validate';
 import {
   formatSafeChatError,
   retainBoundedChatHistory,
   streamGroundedChat,
 } from '../services/chatService';
-import { getLiveAirQuality } from '../services/aqiService';
 import type { GeminiClientOptions } from '../services/geminiClient';
+import { AppError, sendErrorResponse } from '../utils/errors';
+import { resolveServerAqiForProfile } from './aqiContext';
 
+/**
+ * Dependency overrides for POST /api/chat SSE route handler.
+ */
 export interface ChatRouterDeps {
   geminiApiKey?: string;
   googleMapsApiKey?: string;
@@ -26,109 +31,130 @@ export interface ChatRouterDeps {
   fetchAirQuality?: (query: AqiQuery) => Promise<AirQualitySnapshot>;
 }
 
+type StreamerFn = NonNullable<ChatRouterDeps['streamChat']>;
+
+function releaseIpSlot(activeMap: Map<string, number>, clientIp: string): void {
+  const remaining = (activeMap.get(clientIp) ?? 1) - 1;
+  if (remaining <= 0) {
+    activeMap.delete(clientIp);
+  } else {
+    activeMap.set(clientIp, remaining);
+  }
+}
+
+async function handleChatSseSession(
+  res: Response,
+  body: ChatRequest,
+  deps: ChatRouterDeps,
+  streamer: StreamerFn,
+): Promise<void> {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  const controller = new AbortController();
+  let closed = false;
+  const isDisconnected = () => closed || controller.signal.aborted;
+  res.on('close', () => {
+    if (res.writableEnded) {
+      return;
+    }
+
+    closed = true;
+    controller.abort();
+  });
+
+  try {
+    const serverAqi = await resolveServerAqiForProfile(
+      body.profile,
+      deps.fetchAirQuality,
+      deps.googleMapsApiKey,
+    );
+    const serverRequest: ChatRequest & { aqi: AirQualitySnapshot } = {
+      ...body,
+      aqi: serverAqi,
+      messages: retainBoundedChatHistory(body.messages),
+    };
+
+    await streamer(
+      serverRequest,
+      (chunkText) => {
+        if (!isDisconnected()) {
+          res.write(`data: ${JSON.stringify({ type: 'chunk', text: chunkText })}\n\n`);
+        }
+      },
+      controller.signal,
+    );
+
+    if (!isDisconnected()) {
+      res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+      res.end();
+    }
+  } catch (err) {
+    if (!isDisconnected()) {
+      res.write(`data: ${JSON.stringify({ type: 'error', message: formatSafeChatError(err) })}\n\n`);
+      res.end();
+    }
+  }
+}
+
+async function handleChatPost(
+  req: Request,
+  res: Response,
+  deps: ChatRouterDeps,
+  streamer: StreamerFn,
+  activeStreamsByIp: Map<string, number>,
+  maxConcurrent: number,
+): Promise<void> {
+  const clientIp = req.ip ?? 'unknown';
+  const activeCount = activeStreamsByIp.get(clientIp) ?? 0;
+  if (activeCount >= maxConcurrent) {
+    sendErrorResponse(
+      res,
+      new AppError(
+        'RATE_LIMITED',
+        429,
+        'Too many active chat streams from this client. Please wait for the current reply.',
+      ),
+    );
+    return;
+  }
+  activeStreamsByIp.set(clientIp, activeCount + 1);
+
+  try {
+    await handleChatSseSession(res, req.body as ChatRequest, deps, streamer);
+  } finally {
+    releaseIpSlot(activeStreamsByIp, clientIp);
+  }
+}
+
 /**
  * Creates POST /api/chat route streaming grounded assistant replies over Server-Sent Events (SSE).
  * Re-fetches server AQI, enforces per-IP concurrency and strict AI rate limiting, cancels upstream
- * Gemini generation on client disconnect or timeout, and drops client-supplied model turns.
+ * Gemini generation on client disconnect or timeout, and retains bounded model turns.
  */
 export function createChatRouter(deps: ChatRouterDeps = {}): Router {
   const router = Router();
   const activeStreamsByIp = new Map<string, number>();
-  const maxConcurrent = deps.maxConcurrentPerIp ?? 2;
+  const maxConcurrent = deps.maxConcurrentPerIp ?? LIMITS.DEFAULT_CHAT_CONCURRENCY;
 
-  const streamer =
+  const streamer: StreamerFn =
     deps.streamChat ??
-    ((
-      body: ChatRequest & { aqi: AirQualitySnapshot },
-      onChunk: (text: string) => void,
-      signal?: AbortSignal,
-    ) =>
+    ((body, onChunk, signal) =>
       streamGroundedChat(body.profile, body.aqi, body.messages, onChunk, {
-        geminiApiKey: deps.geminiApiKey,
-        signal,
-        timeoutMs: deps.streamTimeoutMs,
-        geminiOptions: deps.geminiOptions,
+        ...(deps.geminiApiKey === undefined ? {} : { geminiApiKey: deps.geminiApiKey }),
+        ...(signal === undefined ? {} : { signal }),
+        ...(deps.streamTimeoutMs === undefined ? {} : { timeoutMs: deps.streamTimeoutMs }),
+        ...(deps.geminiOptions === undefined ? {} : { geminiOptions: deps.geminiOptions }),
       }));
-  const aqiFetcher =
-    deps.fetchAirQuality ??
-    ((q: AqiQuery) => getLiveAirQuality(q, { googleMapsApiKey: deps.googleMapsApiKey }));
 
   router.post(
-    '/chat',
-    createAiRateLimiter(deps.aiRateLimitMax ?? 12),
+    API_ROUTES.CHAT,
+    createAiRateLimiter(deps.aiRateLimitMax ?? LIMITS.DEFAULT_AI_RATE_LIMIT),
     validateBody(ChatRequestSchema),
-    async (req, res) => {
-      const clientIp = req.ip || 'unknown';
-      const activeCount = activeStreamsByIp.get(clientIp) ?? 0;
-      if (activeCount >= maxConcurrent) {
-        res.status(429).json({
-          error:
-            'Too many active chat streams from this client. Please wait for the current reply.',
-        });
-        return;
-      }
-      activeStreamsByIp.set(clientIp, activeCount + 1);
-
-      const body = req.body as ChatRequest;
-
-      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-cache, no-transform');
-      res.setHeader('Connection', 'keep-alive');
-      res.flushHeaders?.();
-
-      const controller = new AbortController();
-      let closed = false;
-      res.on('close', () => {
-        if (!res.writableEnded) {
-          closed = true;
-          controller.abort();
-        }
-      });
-
-      try {
-        const serverAqi = await aqiFetcher({
-          city: body.profile.location.city,
-          locality: body.profile.location.locality,
-          lat: body.profile.location.lat,
-          lng: body.profile.location.lng,
-          lang: body.profile.language,
-        });
-
-        const serverRequest: ChatRequest & { aqi: AirQualitySnapshot } = {
-          ...body,
-          aqi: serverAqi,
-          messages: retainBoundedChatHistory(body.messages ?? []),
-        };
-
-        await streamer(
-          serverRequest,
-          (chunkText) => {
-            if (!closed && !controller.signal.aborted) {
-              res.write(`data: ${JSON.stringify({ type: 'chunk', text: chunkText })}\n\n`);
-            }
-          },
-          controller.signal,
-        );
-
-        if (!closed && !controller.signal.aborted) {
-          res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
-          res.end();
-        }
-      } catch (err) {
-        if (!closed) {
-          res.write(
-            `data: ${JSON.stringify({ type: 'error', message: formatSafeChatError(err) })}\n\n`,
-          );
-          res.end();
-        }
-      } finally {
-        const remaining = (activeStreamsByIp.get(clientIp) ?? 1) - 1;
-        if (remaining <= 0) {
-          activeStreamsByIp.delete(clientIp);
-        } else {
-          activeStreamsByIp.set(clientIp, remaining);
-        }
-      }
+    (req: Request, res: Response) => {
+      void handleChatPost(req, res, deps, streamer, activeStreamsByIp, maxConcurrent);
     },
   );
 

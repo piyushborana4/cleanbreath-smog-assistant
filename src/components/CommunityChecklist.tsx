@@ -1,11 +1,11 @@
-import { useState } from 'react';
 import type { User } from 'firebase/auth';
+import { useCommunityChecklistState } from '../hooks/useCommunityChecklistState';
 import type { Translations } from '../i18n/translations';
 import type {
   CommunityChecklist as CommunityChecklistData,
   CommunitySetting,
 } from '../shared/schemas/community.schema';
-import { ImpactExplainer } from './ImpactExplainer';
+import { ChecklistItemList } from './community/ChecklistItemList';
 
 interface CommunityChecklistProps {
   checklist: CommunityChecklistData | null;
@@ -17,6 +17,13 @@ interface CommunityChecklistProps {
   onPublishCloud: () => Promise<string | null>;
   onSignInGuest?: () => void;
 }
+
+const segmentBtn = (active: boolean) =>
+  `min-h-[44px] px-4 py-2 text-[0.875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
+    active
+      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+      : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+  }`;
 
 /**
  * Editorial Community Checklist screen for Apartment Society / RWA and School Campus
@@ -30,39 +37,16 @@ export function CommunityChecklist({
   onSwitchSetting,
   onPublishCloud,
 }: CommunityChecklistProps) {
-  const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
-  const [copied, setCopied] = useState(false);
-  const [publishedId, setPublishedId] = useState<string | null>(null);
-
-  const items = checklist?.items ?? [];
-  const activeCount = items.filter((item) => checkedIds[item.id]).length;
-
-  const handleToggle = (id: string) => {
-    setCheckedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handleCopy = async () => {
-    if (!checklist) return;
-    try {
-      await navigator.clipboard.writeText(checklist.shareableText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 3000);
-    } catch {
-      // Ignore if clipboard permission is blocked
-    }
-  };
-
-  const handlePublish = async () => {
-    const id = await onPublishCloud();
-    if (id) setPublishedId(id);
-  };
-
-  const segmentBtn = (active: boolean) =>
-    `min-h-[44px] px-4 py-2 text-[0.875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
-      active
-        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-        : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
-    }`;
+  const {
+    items,
+    checkedIds,
+    activeCount,
+    copied,
+    publishedId,
+    handleToggle,
+    handleCopy,
+    handlePublish,
+  } = useCommunityChecklistState(checklist, onPublishCloud);
 
   return (
     <main
@@ -79,7 +63,6 @@ export function CommunityChecklist({
         </p>
       </div>
 
-      {/* Society vs School Segmented Control */}
       <div
         className="inline-grid grid-cols-2 self-start w-full sm:w-auto rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden divide-x divide-light-outline-variant dark:divide-dark-outline-variant"
         role="group"
@@ -88,7 +71,7 @@ export function CommunityChecklist({
         <button
           type="button"
           aria-pressed={setting === 'apartment_society'}
-          onClick={() => onSwitchSetting('apartment_society')}
+          onClick={() => { onSwitchSetting('apartment_society'); }}
           className={segmentBtn(setting === 'apartment_society')}
         >
           {t.societyOption}
@@ -96,14 +79,13 @@ export function CommunityChecklist({
         <button
           type="button"
           aria-pressed={setting === 'school'}
-          onClick={() => onSwitchSetting('school')}
+          onClick={() => { onSwitchSetting('school'); }}
           className={segmentBtn(setting === 'school')}
         >
           {t.schoolOption}
         </button>
       </div>
 
-      {/* Progress Summary */}
       {checklist && (
         <section className="p-4 sm:p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -152,36 +134,12 @@ export function CommunityChecklist({
       )}
 
       {checklist && (
-        <section
-          aria-label="Neighbourhood checklist items"
-          className="rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden"
-        >
-          {items.map((item) => {
-            const checked = Boolean(checkedIds[item.id]);
-            return (
-              <label
-                key={item.id}
-                className="min-h-[44px] p-4 sm:p-5 flex items-start gap-3 cursor-pointer hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => handleToggle(item.id)}
-                  className="mt-1 w-5 h-5 rounded-[4px] accent-light-primary dark:accent-dark-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="font-label text-[0.8125rem] font-medium text-light-primary dark:text-dark-primary">
-                    {item.audience} · {item.frequency}
-                  </p>
-                  <p className="font-title font-semibold text-[1rem] text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                    {item.action}
-                  </p>
-                  <ImpactExplainer impact={item.impact} t={t} />
-                </div>
-              </label>
-            );
-          })}
-        </section>
+        <ChecklistItemList
+          items={items}
+          checkedIds={checkedIds}
+          t={t}
+          onToggle={handleToggle}
+        />
       )}
     </main>
   );

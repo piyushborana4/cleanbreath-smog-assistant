@@ -1,22 +1,32 @@
 import crypto from 'node:crypto';
-import type { RequestHandler } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { z } from 'zod';
+import { API_ROUTES, CACHE_TTL_MS, EXTERNAL_ENDPOINTS } from '../../shared/constants';
+import { AuthError, sendErrorResponse } from '../utils/errors';
 
-const APP_CHECK_JWKS_URL = 'https://firebaseappcheck.googleapis.com/v1/jwks';
-const JWKS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const JwkKeySchema = z.object({
+  kid: z.string().min(1),
+  kty: z.string().min(1),
+  n: z.string().optional(),
+  e: z.string().optional(),
+  alg: z.string().optional(),
+  use: z.string().optional(),
+});
 
-interface JwkKey {
-  kid: string;
-  kty: string;
-  n?: string;
-  e?: string;
-  alg?: string;
-}
+const JwksResponseSchema = z.object({
+  keys: z.array(JwkKeySchema).default([]),
+});
+
+type JwkKey = z.infer<typeof JwkKeySchema>;
 
 interface JwksCacheEntry {
   keys: JwkKey[];
   expiresAt: number;
 }
 
+/**
+ * Configuration options for Firebase App Check Express middleware.
+ */
 export interface AppCheckMiddlewareOptions {
   enabled?: boolean;
   projectNumber?: string;
@@ -25,24 +35,57 @@ export interface AppCheckMiddlewareOptions {
 
 let cachedJwks: JwksCacheEntry | null = null;
 
-function decodeBase64UrlJson<T>(segment: string): T {
-  const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
+function decodeBase64UrlJson<T>(segment: string, schema: z.ZodType<T>): T | null {
+  const normalized = segment.replaceAll('-', '+').replaceAll('_', '/');
   const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
-  return JSON.parse(Buffer.from(padded, 'base64').toString('utf8')) as T;
+  const parsedJson: unknown = JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
+  const result = schema.safeParse(parsedJson);
+  return result.success ? result.data : null;
 }
 
 async function getAppCheckJwks(fetchFn: typeof fetch): Promise<JwkKey[]> {
   if (cachedJwks && cachedJwks.expiresAt > Date.now()) {
     return cachedJwks.keys;
   }
-  const res = await fetchFn(APP_CHECK_JWKS_URL);
+  const res = await fetchFn(EXTERNAL_ENDPOINTS.APP_CHECK_JWKS);
   if (!res.ok) {
     throw new Error(`Failed to load Firebase App Check JWKS (${res.status})`);
   }
-  const payload = (await res.json()) as { keys?: JwkKey[] };
-  const keys = payload.keys ?? [];
-  cachedJwks = { keys, expiresAt: Date.now() + JWKS_CACHE_TTL_MS };
+  const parsed = JwksResponseSchema.safeParse(await res.json());
+  const keys = parsed.success ? parsed.data.keys : [];
+  cachedJwks = { keys, expiresAt: Date.now() + CACHE_TTL_MS.JWKS };
   return keys;
+}
+
+const JwtHeaderSchema = z.object({
+  alg: z.string().optional(),
+  kid: z.string().optional(),
+});
+
+const JwtPayloadSchema = z.object({
+  iss: z.string().optional(),
+  aud: z.array(z.string()).optional(),
+  exp: z.number().optional(),
+});
+
+function hasValidClaims(
+  payload: z.infer<typeof JwtPayloadSchema>,
+  projectNumber: string,
+): boolean {
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
+    return false;
+  }
+  if (!projectNumber) {
+    return true;
+  }
+  const expectedIss = `https://firebaseappcheck.googleapis.com/${projectNumber}`;
+  const expectedAud = `projects/${projectNumber}`;
+  return (
+    payload.iss === expectedIss &&
+    Array.isArray(payload.aud) &&
+    payload.aud.includes(expectedAud)
+  );
 }
 
 /**
@@ -58,29 +101,25 @@ export async function verifyAppCheckJwt(
   const [headerB64, payloadB64, sigB64] = parts;
   if (!headerB64 || !payloadB64 || !sigB64) return false;
 
-  const header = decodeBase64UrlJson<{ alg?: string; kid?: string }>(headerB64);
-  if (header.alg !== 'RS256' || !header.kid) return false;
+  const header = decodeBase64UrlJson(headerB64, JwtHeaderSchema);
+  if (header?.alg !== 'RS256' || !header.kid) return false;
 
-  const payload = decodeBase64UrlJson<{ iss?: string; aud?: string[]; exp?: number }>(payloadB64);
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) return false;
-
-  if (projectNumber) {
-    const expectedIss = `https://firebaseappcheck.googleapis.com/${projectNumber}`;
-    const expectedAud = `projects/${projectNumber}`;
-    if (payload.iss !== expectedIss) return false;
-    if (!Array.isArray(payload.aud) || !payload.aud.includes(expectedAud)) return false;
-  }
+  const payload = decodeBase64UrlJson(payloadB64, JwtPayloadSchema);
+  if (!payload || !hasValidClaims(payload, projectNumber)) return false;
 
   const keys = await getAppCheckJwks(fetchFn);
   const jwk = keys.find((k) => k.kid === header.kid);
   if (!jwk) return false;
 
-  const publicKey = crypto.createPublicKey({
-    key: jwk as unknown as crypto.JsonWebKey,
-    format: 'jwk',
-  });
-  const sigBuffer = Buffer.from(sigB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  const cryptoJwk: crypto.JsonWebKey = {
+    kty: jwk.kty,
+    ...(jwk.n ? { n: jwk.n } : {}),
+    ...(jwk.e ? { e: jwk.e } : {}),
+    ...(jwk.alg ? { alg: jwk.alg } : {}),
+  };
+
+  const publicKey = crypto.createPublicKey({ key: cryptoJwk, format: 'jwk' });
+  const sigBuffer = Buffer.from(sigB64.replaceAll('-', '+').replaceAll('_', '/'), 'base64');
   return crypto.verify(
     'RSA-SHA256',
     Buffer.from(`${headerB64}.${payloadB64}`),
@@ -96,6 +135,31 @@ export function resetAppCheckJwksCache(): void {
   cachedJwks = null;
 }
 
+async function verifyIncomingAppCheck(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  projectNumber: string,
+  fetchFn: typeof fetch,
+): Promise<void> {
+  const token = req.header('X-Firebase-AppCheck')?.trim();
+  if (!token) {
+    sendErrorResponse(res, new AuthError('Missing Firebase App Check token.'));
+    return;
+  }
+
+  try {
+    const valid = await verifyAppCheckJwt(token, projectNumber, fetchFn);
+    if (!valid) {
+      sendErrorResponse(res, new AuthError('Invalid Firebase App Check token.'));
+      return;
+    }
+    next();
+  } catch {
+    sendErrorResponse(res, new AuthError('Unable to verify Firebase App Check token.'));
+  }
+}
+
 /**
  * Optional Express middleware verifying `X-Firebase-AppCheck` tokens when enabled via environment flag.
  * Remains a transparent pass-through in local development unless `FIREBASE_APP_CHECK_ENABLED=true`.
@@ -106,27 +170,11 @@ export function createAppCheckMiddleware(options: AppCheckMiddlewareOptions = {}
   const projectNumber = (options.projectNumber ?? process.env.FIREBASE_PROJECT_NUMBER ?? '').trim();
   const fetchFn = options.fetchFn ?? fetch;
 
-  return async (req, res, next) => {
-    if (!enabled || req.path === '/health') {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!enabled || req.path === API_ROUTES.HEALTH) {
       next();
       return;
     }
-
-    const token = req.header('X-Firebase-AppCheck')?.trim();
-    if (!token) {
-      res.status(401).json({ error: 'Missing Firebase App Check token.' });
-      return;
-    }
-
-    try {
-      const valid = await verifyAppCheckJwt(token, projectNumber, fetchFn);
-      if (!valid) {
-        res.status(401).json({ error: 'Invalid Firebase App Check token.' });
-        return;
-      }
-      next();
-    } catch {
-      res.status(401).json({ error: 'Unable to verify Firebase App Check token.' });
-    }
+    void verifyIncomingAppCheck(req, res, next, projectNumber, fetchFn);
   };
 }

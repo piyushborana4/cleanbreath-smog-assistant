@@ -1,6 +1,8 @@
 import type { StationPreset } from '../../hooks/useOnboardingWizard';
 import type { Translations } from '../../i18n/translations';
+import { TEXT_LIMITS } from '../../shared/constants';
 import type { HouseholdProfile } from '../../shared/schemas/profile.schema';
+import { StationPresetList } from './StationPresetList';
 
 interface OnboardingLocationStepProps {
   profile: HouseholdProfile;
@@ -57,7 +59,7 @@ export function OnboardingLocationStep({
             id="location-search"
             type="search"
             value={searchQuery}
-            onChange={(e) => onSearchInput(e.target.value)}
+            onChange={(e) => { onSearchInput(e.target.value); }}
             placeholder="e.g. Rohini Sector 13, New Delhi"
             className="w-full min-h-[44px] px-3 py-2 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
           />
@@ -73,16 +75,12 @@ export function OnboardingLocationStep({
               type="text"
               required
               minLength={2}
-              maxLength={80}
+              maxLength={TEXT_LIMITS.CITY}
               value={profile.location.city}
-              onChange={(e) =>
-                onChange({
+              onChange={(e) => { onChange({
                   ...profile,
-                  location: {
-                    city: e.target.value,
-                    locality: profile.location.locality,
-                  },
-                })
+                  location: { city: e.target.value, locality: profile.location.locality },
+                }); }
               }
               className="w-full min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
@@ -96,16 +94,12 @@ export function OnboardingLocationStep({
               type="text"
               required
               minLength={1}
-              maxLength={100}
+              maxLength={TEXT_LIMITS.LOCALITY}
               value={profile.location.locality}
-              onChange={(e) =>
-                onChange({
+              onChange={(e) => { onChange({
                   ...profile,
-                  location: {
-                    city: profile.location.city,
-                    locality: e.target.value,
-                  },
-                })
+                  location: { city: profile.location.city, locality: e.target.value },
+                }); }
               }
               className="w-full min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             />
@@ -135,46 +129,11 @@ export function OnboardingLocationStep({
         )}
       </div>
 
-      <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
-        <legend className="font-label text-[0.8125rem] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
-          Nearby monitoring stations
-        </legend>
-        <div className="rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden">
-          {displayPresets.map((preset, index) => {
-            const selected =
-              profile.location.locality.toLowerCase() === preset.locality.toLowerCase() &&
-              profile.location.city.toLowerCase() === preset.city.toLowerCase();
-            const radioId = `station-preset-${index}`;
-            return (
-              <div
-                key={`${preset.locality}-${preset.city}`}
-                className={`min-h-[44px] flex items-center hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container ${
-                  selected
-                    ? 'bg-light-secondary-container/40 dark:bg-dark-secondary-container/40'
-                    : ''
-                }`}
-              >
-                <input
-                  id={radioId}
-                  type="radio"
-                  name="monitoring-station"
-                  checked={selected}
-                  onChange={() => onSelectStation(preset)}
-                  className="ml-4 w-5 h-5 accent-light-primary dark:accent-dark-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-                />
-                <label htmlFor={radioId} className="flex-1 min-w-0 p-4 pl-3 cursor-pointer">
-                  <span className="block font-title font-semibold text-[1rem] text-light-on-surface dark:text-dark-on-surface">
-                    {preset.locality}, {preset.city}
-                  </span>
-                  <span className="block font-body text-[0.8125rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {preset.meta}
-                  </span>
-                </label>
-              </div>
-            );
-          })}
-        </div>
-      </fieldset>
+      <StationPresetList
+        presets={displayPresets}
+        selectedLocation={profile.location}
+        onSelectStation={onSelectStation}
+      />
     </section>
   );
 }

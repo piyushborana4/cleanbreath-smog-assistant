@@ -21,8 +21,7 @@ function formatUpdatedAgo(fetchedAt: string): string {
   if (diffMin < 1) return 'Updated just now';
   if (diffMin < 60) return `Updated ${diffMin} min ago`;
   const diffHr = Math.round(diffMin / 60);
-  if (diffHr < 24) return `Updated ${diffHr} hr ago`;
-  return `Updated ${new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  return diffHr < 24 ? `Updated ${diffHr} hr ago` : `Updated ${new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 /**

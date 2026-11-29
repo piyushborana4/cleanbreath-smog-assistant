@@ -72,7 +72,7 @@ describe('geminiClient, Cloud Logging logger, and Firebase App Check middleware'
     const setHeader = vi.fn();
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const logSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 
     try {
       const middleware = createRequestLogger();
@@ -164,19 +164,23 @@ describe('geminiClient, Cloud Logging logger, and Firebase App Check middleware'
     const jsonFn = vi.fn();
     const nextFn = vi.fn();
 
-    await mw(
+    mw(
       { path: '/plan', header: () => undefined } as unknown as Request,
       { status: statusFn, json: jsonFn } as unknown as Response,
       nextFn as unknown as NextFunction,
     );
-    expect(statusFn).toHaveBeenCalledWith(401);
+    await vi.waitFor(() => {
+      expect(statusFn).toHaveBeenCalledWith(401);
+    });
     expect(nextFn).not.toHaveBeenCalled();
 
-    await mw(
+    mw(
       { path: '/plan', header: () => validJwt } as unknown as Request,
       { status: statusFn, json: jsonFn } as unknown as Response,
       nextFn as unknown as NextFunction,
     );
-    expect(nextFn).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(nextFn).toHaveBeenCalledTimes(1);
+    });
   });
 });

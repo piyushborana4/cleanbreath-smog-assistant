@@ -1,3 +1,4 @@
+import { AQI_THRESHOLDS } from '../constants';
 import type { AqiCategory } from '../schemas/aqi.schema';
 import type { Language } from '../schemas/profile.schema';
 
@@ -91,11 +92,9 @@ const CATEGORY_METADATA: Record<AqiCategory, AqiCategoryMeta> = {
 
 /**
  * Maps a numeric US-EPA style AQI (0-500) to a canonical AqiCategory.
- * @param aqi Numeric Air Quality Index value.
- * @returns Canonical AqiCategory band.
  */
 export function mapNumericAqiToCategory(aqi: number): AqiCategory {
-  const clamped = Math.max(0, Math.min(500, Math.round(aqi)));
+  const clamped = Math.max(AQI_THRESHOLDS.MIN, Math.min(AQI_THRESHOLDS.MAX, Math.round(aqi)));
   if (clamped <= 50) return 'good';
   if (clamped <= 100) return 'moderate';
   if (clamped <= 150) return 'sensitive';
@@ -107,32 +106,19 @@ export function mapNumericAqiToCategory(aqi: number): AqiCategory {
 /**
  * Converts a PM2.5 concentration (µg/m³) into an approximate US-EPA AQI value.
  * Used when normalizing European/Open-Meteo pollutant feeds.
- * @param pm25 Fine particulate matter concentration in µg/m³.
- * @returns Estimated 0-500 AQI integer.
  */
 export function pm25ToUsAqi(pm25: number): number {
   const c = Math.max(0, pm25);
-  const breakpoints: Array<[number, number, number, number]> = [
-    [0, 12.0, 0, 50],
-    [12.1, 35.4, 51, 100],
-    [35.5, 55.4, 101, 150],
-    [55.5, 150.4, 151, 200],
-    [150.5, 250.4, 201, 300],
-    [250.5, 500.4, 301, 500],
-  ];
-
-  for (const [cLow, cHigh, iLow, iHigh] of breakpoints) {
+  for (const [cLow, cHigh, iLow, iHigh] of AQI_THRESHOLDS.PM25_BREAKPOINTS) {
     if (c <= cHigh) {
       return Math.round(((iHigh - iLow) / (cHigh - cLow)) * (c - cLow) + iLow);
     }
   }
-  return 500;
+  return AQI_THRESHOLDS.MAX;
 }
 
 /**
  * Returns accessible icon, contrast-safe badge styles, and plain-language labels for an AQI band.
- * @param category Canonical AqiCategory.
- * @returns Full category metadata object.
  */
 export function getAqiCategoryMeta(category: AqiCategory): AqiCategoryMeta {
   return CATEGORY_METADATA[category];
@@ -140,8 +126,6 @@ export function getAqiCategoryMeta(category: AqiCategory): AqiCategoryMeta {
 
 /**
  * Returns localized label and plain-language guidance for an AQI category.
- * @param category Canonical AqiCategory.
- * @param lang Target language ('en' or 'hi').
  */
 export function getLocalizedAqiText(
   category: AqiCategory,

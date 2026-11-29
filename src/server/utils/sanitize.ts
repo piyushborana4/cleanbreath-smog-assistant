@@ -6,7 +6,7 @@ const HTML_TAG_RE = /<[^>]*>/g;
 function stripControlChars(value: string): string {
   let out = '';
   for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
+    const code = value.codePointAt(i) ?? 0;
     const isUnsafeCtrl =
       (code >= 0 && code <= 8) ||
       code === 11 ||
@@ -24,8 +24,10 @@ function stripControlChars(value: string): string {
  */
 export function sanitizePlainText(input: string, maxLength = 600): string {
   return stripControlChars(input)
-    .replace(HTML_TAG_RE, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(HTML_TAG_RE, ' ')
+    .replaceAll('<', ' ')
+    .replaceAll('>', ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
     .slice(0, maxLength);
 }
@@ -35,8 +37,8 @@ export function sanitizePlainText(input: string, maxLength = 600): string {
  * closing tags that could attempt prompt injection.
  */
 export function wrapUntrustedText(tagName: string, rawText: string, maxLength = 600): string {
-  const safeTag = tagName.replace(/[^a-zA-Z0-9_-]/g, '');
-  const cleaned = sanitizePlainText(rawText, maxLength).replace(/</g, '‹').replace(/>/g, '›');
+  const safeTag = tagName.replaceAll(/[^a-zA-Z0-9_-]/g, '');
+  const cleaned = sanitizePlainText(rawText, maxLength).replaceAll('<', '‹').replaceAll('>', '›');
   return `<${safeTag}>${cleaned}</${safeTag}>`;
 }
 

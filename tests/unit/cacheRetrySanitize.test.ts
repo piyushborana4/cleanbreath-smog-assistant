@@ -330,7 +330,7 @@ describe('cache, retry, sanitize, and services', () => {
       { aiClient: geminiChecklistAi },
     );
     expect(aiChecklist.items).toHaveLength(4);
-    expect(aiChecklist.shareableText).toContain('School Checklist');
+    expect(aiChecklist.shareableText).toContain('CleanBreath School Smog Action Checklist');
   });
 
   it('expires cached entries after TTL, handles chat offline fallback, and geocodes by city', async () => {
@@ -448,21 +448,18 @@ describe('cache, retry, sanitize, and services', () => {
     // Non-test environment emits structured JSON to stdout/stderr
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     try {
       logInfo('prod_info', { path: '/api/health' });
       logWarn('prod_warn', { statusCode: 429 });
       logError('prod_error', { detail: 'timeout' });
-      expect(logSpy).toHaveBeenCalledTimes(1);
-      expect(warnSpy).toHaveBeenCalledTimes(1);
-      expect(errSpy).toHaveBeenCalledTimes(1);
+      expect(stdoutSpy).toHaveBeenCalledTimes(2);
+      expect(stderrSpy).toHaveBeenCalledTimes(1);
     } finally {
       process.env.NODE_ENV = prevEnv;
-      logSpy.mockRestore();
-      warnSpy.mockRestore();
-      errSpy.mockRestore();
+      stdoutSpy.mockRestore();
+      stderrSpy.mockRestore();
     }
 
     expect(IMPACT_MODEL_ASSUMPTIONS.transportEmissionFactorsGramsPerKm.car_solo).toBe(170);

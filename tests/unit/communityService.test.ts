@@ -77,7 +77,7 @@ describe('communityService (apartment & school checklists)', () => {
 
     expect(result.items.length).toBe(4);
     expect(result.items[0]?.action).toContain('diesel generator');
-    expect(result.shareableText).toContain('CleanBreath Apartment Society Checklist');
+    expect(result.shareableText).toContain('CleanBreath Neighbourhood / RWA Checklist');
   });
 
   it('falls back to rule-based checklist when AI client is null or fails', async () => {

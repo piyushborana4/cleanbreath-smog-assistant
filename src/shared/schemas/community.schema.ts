@@ -6,13 +6,10 @@ import { LanguageSchema } from './profile.schema';
 /**
  * Target community setting for shareable smog action checklists.
  */
-export const CommunitySettingSchema = z.enum(['apartment_society', 'school']);
+const CommunitySettingSchema = z.enum(['apartment_society', 'school']);
 export type CommunitySetting = z.infer<typeof CommunitySettingSchema>;
 
-/**
- * Individual action item on a shareable community checklist.
- */
-export const CommunityChecklistItemSchema = z.object({
+const CommunityChecklistItemSchema = z.object({
   id: z.string().min(1).max(64),
   audience: z.string().min(2).max(80),
   action: z.string().min(5).max(260),

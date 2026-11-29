@@ -17,25 +17,17 @@ export type AqiCategory = z.infer<typeof AqiCategorySchema>;
 /**
  * Tracked primary pollutants in micrograms/m3 or ppb.
  */
-export const DominantPollutantSchema = z.enum(['pm25', 'pm10', 'no2', 'o3', 'co', 'so2']);
+const DominantPollutantSchema = z.enum(['pm25', 'pm10', 'no2', 'o3', 'co', 'so2']);
 export type DominantPollutant = z.infer<typeof DominantPollutantSchema>;
 
-/**
- * Measured pollutant concentrations (µg/m³).
- */
-export const PollutantsSchema = z.object({
+const PollutantsSchema = z.object({
   pm25: z.number().min(0).max(2000),
   pm10: z.number().min(0).max(3000),
   no2: z.number().min(0).max(2000),
   o3: z.number().min(0).max(2000),
 });
 
-export type Pollutants = z.infer<typeof PollutantsSchema>;
-
-/**
- * Single hourly forecast entry used to highlight lower-pollution windows.
- */
-export const ForecastPointSchema = z.object({
+const ForecastPointSchema = z.object({
   hourLabel: z.string().min(1).max(32),
   aqi: z.number().int().min(0).max(500),
   category: AqiCategorySchema,

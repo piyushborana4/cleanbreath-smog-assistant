@@ -1,9 +1,10 @@
+import { LIMITS, TEXT_LIMITS } from '../../shared/constants';
 import type { AirQualitySnapshot } from '../../shared/schemas/aqi.schema';
 import type { ChatMessage } from '../../shared/schemas/chat.schema';
 import type { HouseholdProfile } from '../../shared/schemas/profile.schema';
 import { wrapUntrustedText } from '../utils/sanitize';
 
-export const MAX_CHAT_HISTORY_CHARS = 2400;
+const MAX_CHAT_HISTORY_CHARS = LIMITS.MAX_CHAT_HISTORY_CHARS;
 
 /**
  * Pure prompt builder grounding each chat turn in live AQI and household profile context.
@@ -14,19 +15,23 @@ export function buildGroundedChatContents(
   aqi: AirQualitySnapshot,
   messages: ChatMessage[],
 ): string {
-  const safeCity = wrapUntrustedText('city', profile.location.city, 80);
-  const safeLocality = wrapUntrustedText('locality', profile.location.locality, 100);
+  const safeCity = wrapUntrustedText('city', profile.location.city, TEXT_LIMITS.CITY);
+  const safeLocality = wrapUntrustedText(
+    'locality',
+    profile.location.locality,
+    TEXT_LIMITS.LOCALITY,
+  );
 
   const boundedHistory: string[] = [];
-  let charBudget = MAX_CHAT_HISTORY_CHARS;
+  let charBudget: number = MAX_CHAT_HISTORY_CHARS;
 
   // Walk backwards from most recent message so the latest question is always retained
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const msg = messages[i];
     if (!msg) continue;
     const tag = msg.role === 'user' ? 'user_message' : 'assistant_message';
-    const wrapped = wrapUntrustedText(tag, msg.text, 600);
-    if (boundedHistory.length > 0 && charBudget - wrapped.length < 0) {
+    const wrapped = wrapUntrustedText(tag, msg.text, TEXT_LIMITS.CHAT_TURN);
+    if (boundedHistory.length > 0 && charBudget < wrapped.length) {
       break;
     }
     charBudget -= wrapped.length;

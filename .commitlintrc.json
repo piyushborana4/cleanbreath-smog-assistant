@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "header-max-length": [2, "always", 100],
+    "type-enum": [
+      2,
+      "always",
+      ["feat", "fix", "refactor", "docs", "test", "chore", "ci", "perf", "style", "build"]
+    ],
+    "type-case": [2, "always", "lower-case"],
+    "type-empty": [2, "never"],
+    "subject-empty": [2, "never"],
+    "subject-full-stop": [2, "never", "."]
+  }
+}

@@ -468,6 +468,7 @@ describe('CleanBreath API integration routes', () => {
     let observedAbort = false;
     let firstChunkDelivered!: () => void;
     let upstreamAborted!: () => void;
+    let releaseSecondChunk!: () => void;
 
     const app = createApp({
       allowedOrigins: ['http://localhost:3000'],
@@ -477,17 +478,16 @@ describe('CleanBreath API integration routes', () => {
         firstChunkDelivered?.();
 
         await new Promise<void>((resolve) => {
-          const timer = setTimeout(() => {
+          releaseSecondChunk = () => {
             if (!signal?.aborted) {
               onChunk(' Second slow chunk.');
             }
             resolve();
-          }, 80);
+          };
 
           signal?.addEventListener(
             'abort',
             () => {
-              clearTimeout(timer);
               observedAbort = true;
               upstreamAborted?.();
               resolve();
@@ -505,11 +505,14 @@ describe('CleanBreath API integration routes', () => {
 
     try {
       // (a) Full completion: all chunks and 'done' event arrive, upstream signal NOT aborted
+      const firstChunkArrived = new Promise<void>((resolve) => {
+        firstChunkDelivered = resolve;
+      });
       const fullPayload = JSON.stringify({
         profile: sampleProfile,
         messages: [{ role: 'user', text: 'Keep windows closed?' }],
       });
-      const completeBody = await new Promise<string>((resolve, reject) => {
+      const completePromise = new Promise<string>((resolve, reject) => {
         const req = http.request(
           {
             hostname: '127.0.0.1',
@@ -534,6 +537,10 @@ describe('CleanBreath API integration routes', () => {
         req.write(fullPayload);
         req.end();
       });
+
+      await firstChunkArrived;
+      releaseSecondChunk();
+      const completeBody = await completePromise;
 
       expect(completeBody).toContain('First slow chunk.');
       expect(completeBody).toContain('Second slow chunk.');

@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { API_ROUTES, LIMITS } from '../../shared/constants';
 import {
   CommunityChecklistRequestSchema,
   type CommunityChecklist,
@@ -9,6 +10,9 @@ import { validateBody } from '../middleware/validate';
 import { generateCommunityChecklist } from '../services/communityService';
 import type { GeminiClientOptions } from '../services/geminiClient';
 
+/**
+ * Dependency overrides for POST /api/community/checklist route handler.
+ */
 export interface CommunityRouterDeps {
   geminiApiKey?: string;
   aiRateLimitMax?: number;
@@ -26,22 +30,21 @@ export function createCommunityRouter(deps: CommunityRouterDeps = {}): Router {
     deps.generateChecklist ??
     ((body: CommunityChecklistRequest) =>
       generateCommunityChecklist(body, {
-        geminiApiKey: deps.geminiApiKey,
-        geminiOptions: deps.geminiOptions,
+        ...(deps.geminiApiKey === undefined ? {} : { geminiApiKey: deps.geminiApiKey }),
+        ...(deps.geminiOptions === undefined ? {} : { geminiOptions: deps.geminiOptions }),
       }));
 
+  const handleCommunity = async (req: Request, res: Response): Promise<void> => {
+    const checklist = await generator(req.body as CommunityChecklistRequest);
+    res.status(200).json(checklist);
+  };
+
   router.post(
-    '/community/checklist',
-    createAiRateLimiter(deps.aiRateLimitMax ?? 12),
+    API_ROUTES.COMMUNITY_CHECKLIST,
+    createAiRateLimiter(deps.aiRateLimitMax ?? LIMITS.DEFAULT_AI_RATE_LIMIT),
     validateBody(CommunityChecklistRequestSchema),
-    async (req, res, next) => {
-      try {
-        const body = req.body as CommunityChecklistRequest;
-        const checklist = await generator(body);
-        res.status(200).json(checklist);
-      } catch (err) {
-        next(err);
-      }
+    (req: Request, res: Response, next: NextFunction) => {
+      void handleCommunity(req, res).catch(next);
     },
   );
 

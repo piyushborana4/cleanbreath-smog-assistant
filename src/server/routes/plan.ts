@@ -1,16 +1,20 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { API_ROUTES, LIMITS } from '../../shared/constants';
+import type { AirQualitySnapshot, AqiQuery } from '../../shared/schemas/aqi.schema';
 import {
   PlanRequestSchema,
   type PersonalizedDailyPlan,
   type PlanRequest,
 } from '../../shared/schemas/plan.schema';
-import type { AirQualitySnapshot, AqiQuery } from '../../shared/schemas/aqi.schema';
-import { validateBody } from '../middleware/validate';
 import { createAiRateLimiter } from '../middleware/security';
-import { generatePersonalizedPlan } from '../services/planService';
-import { getLiveAirQuality } from '../services/aqiService';
+import { validateBody } from '../middleware/validate';
 import type { GeminiClientOptions } from '../services/geminiClient';
+import { generatePersonalizedPlan } from '../services/planService';
+import { resolveServerAqiForProfile } from './aqiContext';
 
+/**
+ * Dependency overrides for POST /api/plan route handler.
+ */
 export interface PlanRouterDeps {
   geminiApiKey?: string;
   googleMapsApiKey?: string;
@@ -30,36 +34,27 @@ export function createPlanRouter(deps: PlanRouterDeps = {}): Router {
     deps.generatePlan ??
     ((body: PlanRequest & { aqi: AirQualitySnapshot }) =>
       generatePersonalizedPlan(body.profile, body.aqi, {
-        geminiApiKey: deps.geminiApiKey,
-        geminiOptions: deps.geminiOptions,
+        ...(deps.geminiApiKey === undefined ? {} : { geminiApiKey: deps.geminiApiKey }),
+        ...(deps.geminiOptions === undefined ? {} : { geminiOptions: deps.geminiOptions }),
       }));
-  const aqiFetcher =
-    deps.fetchAirQuality ??
-    ((q: AqiQuery) => getLiveAirQuality(q, { googleMapsApiKey: deps.googleMapsApiKey }));
+
+  const handlePlan = async (req: Request, res: Response): Promise<void> => {
+    const body = req.body as PlanRequest;
+    const serverAqi = await resolveServerAqiForProfile(
+      body.profile,
+      deps.fetchAirQuality,
+      deps.googleMapsApiKey,
+    );
+    const plan = await generator({ profile: body.profile, aqi: serverAqi });
+    res.status(200).json(plan);
+  };
 
   router.post(
-    '/plan',
-    createAiRateLimiter(deps.aiRateLimitMax ?? 12),
+    API_ROUTES.PLAN,
+    createAiRateLimiter(deps.aiRateLimitMax ?? LIMITS.DEFAULT_AI_RATE_LIMIT),
     validateBody(PlanRequestSchema),
-    async (req, res, next) => {
-      try {
-        const body = req.body as PlanRequest;
-        const serverAqi = await aqiFetcher({
-          city: body.profile.location.city,
-          locality: body.profile.location.locality,
-          lat: body.profile.location.lat,
-          lng: body.profile.location.lng,
-          lang: body.profile.language,
-        });
-
-        const plan = await generator({
-          profile: body.profile,
-          aqi: serverAqi,
-        });
-        res.status(200).json(plan);
-      } catch (err) {
-        next(err);
-      }
+    (req: Request, res: Response, next: NextFunction) => {
+      void handlePlan(req, res).catch(next);
     },
   );
 

@@ -1,5 +1,6 @@
 import type { Translations } from '../../i18n/translations';
 import type { SustainableAlternative } from '../../shared/schemas/plan.schema';
+import { formatCategoryLabel, formatConfidenceLabel } from '../../shared/utils/formatters';
 import type { RecommendationDetailItem } from '../RecommendationDetailView';
 import { getAlternativeIcon } from './dashboardMeta';
 
@@ -19,9 +20,6 @@ export function SustainableAlternativesSection({
 }: SustainableAlternativesSectionProps) {
   if (alternatives.length === 0) return null;
 
-  const confidenceLabel = (c: 'low' | 'medium' | 'high') =>
-    c === 'high' ? 'High' : c === 'medium' ? 'Medium' : 'Low';
-
   return (
     <section aria-labelledby="sustainable-heading" className="flex flex-col gap-3">
       <h2
@@ -34,13 +32,12 @@ export function SustainableAlternativesSection({
       <div className="rounded-[12px] border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden">
         {alternatives.map((alt, idx) => {
           const itemId = `alt-${idx}-${alt.category}`;
-          const categoryLabel = alt.category.replace('_', ' ');
+          const categoryLabel = formatCategoryLabel(alt.category);
           return (
             <button
               key={itemId}
               type="button"
-              onClick={() =>
-                onSelectDetail({
+              onClick={() => { onSelectDetail({
                   id: itemId,
                   badgeText: categoryLabel,
                   badgeIcon: getAlternativeIcon(alt.category),
@@ -50,7 +47,7 @@ export function SustainableAlternativesSection({
                   timingOrDifficulty: 'Daily choice',
                   impact: alt.impact,
                   returnTab: 'dashboard',
-                })
+                }); }
               }
               className="w-full px-4 py-4 flex items-start justify-between gap-4 text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
             >
@@ -69,7 +66,7 @@ export function SustainableAlternativesSection({
                     {alt.impact.estimatedEffect}
                   </span>
                   <span className="px-2 py-0.5 rounded-[6px] border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-medium text-light-on-surface dark:text-dark-on-surface">
-                    {confidenceLabel(alt.impact.confidence)}
+                    {formatConfidenceLabel(alt.impact.confidence)}
                   </span>
                 </div>
               </div>

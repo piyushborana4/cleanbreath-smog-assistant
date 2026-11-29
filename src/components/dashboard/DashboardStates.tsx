@@ -111,7 +111,7 @@ export function SafetyEscalationBanner({ t, customEscalationText }: SafetyEscala
           {t.escalationTitle}
         </h2>
         <p className="font-body text-[0.875rem] leading-[1.5] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          {customEscalationText || t.escalationBody}
+          {customEscalationText ?? t.escalationBody}
         </p>
       </div>
     </section>

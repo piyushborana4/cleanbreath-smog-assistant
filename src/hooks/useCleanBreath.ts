@@ -1,28 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
+import { fetchCommunityChecklist, fetchDailyPlan, fetchLiveAqi } from '../services/apiClient';
+import { DEFAULT_LOCATION, STORAGE_KEYS, TIMEOUTS_MS } from '../shared/constants';
 import type { AirQualitySnapshot } from '../shared/schemas/aqi.schema';
 import type { CommunityChecklist, CommunitySetting } from '../shared/schemas/community.schema';
 import type { PersonalizedDailyPlan } from '../shared/schemas/plan.schema';
-import type { HouseholdProfile } from '../shared/schemas/profile.schema';
-import { fetchCommunityChecklist, fetchDailyPlan, fetchLiveAqi } from '../services/apiClient';
 import {
-  deleteUserSavedPlan,
-  listUserSavedPlans,
-  saveCommunityChecklistToCloud,
-  savePlanToCloud,
-  signInAsGuest,
-  signInWithGoogle,
-  signOutUser,
-  subscribeToAuth,
-  type SavedPlanRecord,
-} from '../services/firebase';
+  HouseholdProfileSchema,
+  type HouseholdProfile,
+} from '../shared/schemas/profile.schema';
+import { useCleanBreathAuth } from './useCleanBreathAuth';
 
-const PROFILE_STORAGE_KEY = 'cleanbreath_profile_v1';
-
+/**
+ * Default New Delhi household profile used before onboarding customization.
+ */
 export const DEFAULT_PROFILE: HouseholdProfile = {
   location: {
-    city: 'New Delhi',
-    locality: 'Rohini Sector 13',
+    city: DEFAULT_LOCATION.CITY,
+    locality: DEFAULT_LOCATION.LOCALITY,
   },
   household: {
     householdSize: 4,
@@ -40,14 +34,20 @@ export const DEFAULT_PROFILE: HouseholdProfile = {
 
 function loadSavedProfile(): HouseholdProfile {
   try {
-    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEYS.PROFILE);
     if (!raw) return DEFAULT_PROFILE;
-    return { ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<HouseholdProfile>) };
+    const merged: unknown = { ...DEFAULT_PROFILE, ...(JSON.parse(raw) as object) };
+    const parsed = HouseholdProfileSchema.safeParse(merged);
+    return parsed.success ? parsed.data : DEFAULT_PROFILE;
   } catch {
     return DEFAULT_PROFILE;
   }
 }
 
+/**
+ * Primary CleanBreath data orchestration hook combining persisted profile,
+ * live AQI + personalized plan fetching, language switching, and Firebase cloud state.
+ */
 export function useCleanBreath() {
   const [profile, setProfile] = useState<HouseholdProfile>(loadSavedProfile);
   const [aqi, setAqi] = useState<AirQualitySnapshot | null>(null);
@@ -57,37 +57,17 @@ export function useCleanBreath() {
   const [loading, setLoading] = useState<boolean>(false);
   const [checklistLoading, setChecklistLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [savedPlans, setSavedPlans] = useState<SavedPlanRecord[]>([]);
-  const [cloudStatus, setCloudStatus] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
-  const debounceTimerRef = useRef<number | null>(null);
+  const initializedRef = useRef(false);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      window.localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
     } catch {
       // Ignore storage quota errors
     }
   }, [profile]);
-
-  useEffect(() => {
-    const unsub = subscribeToAuth(async (nextUser) => {
-      setUser(nextUser);
-      if (nextUser) {
-        try {
-          const items = await listUserSavedPlans(nextUser);
-          setSavedPlans(items);
-        } catch {
-          // Non-fatal if rules/index not ready
-        }
-      } else {
-        setSavedPlans([]);
-      }
-    });
-    return unsub;
-  }, []);
 
   const refreshAqiAndPlan = useCallback(
     async (targetProfile: HouseholdProfile, setting: CommunitySetting = communitySetting) => {
@@ -103,9 +83,9 @@ export function useCleanBreath() {
           {
             city: targetProfile.location.city,
             locality: targetProfile.location.locality,
-            lat: targetProfile.location.lat,
-            lng: targetProfile.location.lng,
             lang: targetProfile.language,
+            ...(targetProfile.location.lat === undefined ? {} : { lat: targetProfile.location.lat }),
+            ...(targetProfile.location.lng === undefined ? {} : { lng: targetProfile.location.lng }),
           },
           controller.signal,
         );
@@ -140,19 +120,18 @@ export function useCleanBreath() {
     [communitySetting],
   );
 
-  // Initial load with a slight debounce
   useEffect(() => {
-    debounceTimerRef.current = window.setTimeout(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    const timer = window.setTimeout(() => {
       void refreshAqiAndPlan(profile, communitySetting);
-    }, 150);
+    }, TIMEOUTS_MS.INITIAL_LOAD_DEBOUNCE);
 
     return () => {
-      if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+      window.clearTimeout(timer);
       abortRef.current?.abort();
     };
-    // Run once on mount; subsequent updates are triggered explicitly or via language toggle
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [communitySetting, profile, refreshAqiAndPlan]);
 
   const switchCommunitySetting = useCallback(
     async (nextSetting: CommunitySetting) => {
@@ -180,81 +159,13 @@ export function useCleanBreath() {
   const toggleLanguage = useCallback(() => {
     setProfile((prev) => {
       const nextLang = prev.language === 'en' ? 'hi' : 'en';
-      const updated = { ...prev, language: nextLang } as HouseholdProfile;
+      const updated: HouseholdProfile = { ...prev, language: nextLang };
       void refreshAqiAndPlan(updated, communitySetting);
       return updated;
     });
   }, [communitySetting, refreshAqiAndPlan]);
 
-  const handleSignIn = useCallback(async () => {
-    setCloudStatus(null);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      setCloudStatus(err instanceof Error ? err.message : 'Sign-in cancelled.');
-    }
-  }, []);
-
-  const handleSignInAnonymously = useCallback(async () => {
-    setCloudStatus(null);
-    try {
-      await signInAsGuest();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Guest sign-in unavailable.';
-      if (msg.includes('operation-not-allowed') || msg.includes('admin-restricted-operation')) {
-        setCloudStatus(
-          'Anonymous sign-in is disabled in Firebase Console. Enable Authentication > Sign-in method > Anonymous, or sign in with Google.',
-        );
-      } else {
-        setCloudStatus(msg);
-      }
-    }
-  }, []);
-
-  const handleSignOut = useCallback(async () => {
-    await signOutUser();
-    setCloudStatus(null);
-  }, []);
-
-  const handleSavePlan = useCallback(async () => {
-    if (!aqi || !plan) return;
-    setCloudStatus('Saving...');
-    try {
-      const targetUser = user ?? (await signInAsGuest());
-      await savePlanToCloud(targetUser, profile, aqi, plan);
-      const updated = await listUserSavedPlans(targetUser);
-      setSavedPlans(updated);
-      setCloudStatus('saved');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not save plan.';
-      if (msg.includes('operation-not-allowed') || msg.includes('admin-restricted-operation')) {
-        setCloudStatus(
-          'Anonymous sign-in is disabled in Firebase Console. Enable Anonymous auth or sign in with Google in Settings.',
-        );
-      } else {
-        setCloudStatus(msg);
-      }
-    }
-  }, [aqi, plan, profile, user]);
-
-  const handleDeletePlan = useCallback(
-    async (planId: string) => {
-      if (!user) return;
-      await deleteUserSavedPlan(user, planId);
-      setSavedPlans((prev) => prev.filter((p) => p.id !== planId));
-    },
-    [user],
-  );
-
-  const handlePublishChecklist = useCallback(async () => {
-    if (!checklist) return null;
-    try {
-      const targetUser = user ?? (await signInAsGuest());
-      return saveCommunityChecklistToCloud(targetUser, checklist, true);
-    } catch {
-      return null;
-    }
-  }, [checklist, user]);
+  const authState = useCleanBreathAuth(profile, aqi, plan, checklist);
 
   return {
     profile,
@@ -266,17 +177,9 @@ export function useCleanBreath() {
     loading,
     checklistLoading,
     error,
-    user,
-    savedPlans,
-    cloudStatus,
+    ...authState,
     refreshAqiAndPlan,
     switchCommunitySetting,
     toggleLanguage,
-    handleSignIn,
-    handleSignInAnonymously,
-    handleSignOut,
-    handleSavePlan,
-    handleDeletePlan,
-    handlePublishChecklist,
   };
 }

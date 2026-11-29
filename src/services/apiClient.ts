@@ -1,12 +1,29 @@
-import type { AirQualitySnapshot, AqiQuery } from '../shared/schemas/aqi.schema';
-import type { ChatRequest, ChatStreamEvent } from '../shared/schemas/chat.schema';
-import type {
-  CommunityChecklist,
-  CommunityChecklistRequest,
+import { z } from 'zod';
+import { API_ROUTES } from '../shared/constants';
+import {
+  AirQualitySnapshotSchema,
+  type AirQualitySnapshot,
+  type AqiQuery,
+} from '../shared/schemas/aqi.schema';
+import {
+  ChatStreamEventSchema,
+  type ChatRequest,
+  type ChatStreamEvent,
+} from '../shared/schemas/chat.schema';
+import {
+  CommunityChecklistSchema,
+  type CommunityChecklist,
+  type CommunityChecklistRequest,
 } from '../shared/schemas/community.schema';
-import type { PersonalizedDailyPlan, PlanRequest } from '../shared/schemas/plan.schema';
+import {
+  PersonalizedDailyPlanSchema,
+  type PersonalizedDailyPlan,
+  type PlanRequest,
+} from '../shared/schemas/plan.schema';
 import { getAppCheckToken } from './firebase';
 import { emitMapsQuotaExceeded } from './quotaEvents';
+
+const ErrorBodySchema = z.object({ error: z.string().optional() });
 
 async function buildApiHeaders(includeJsonContentType: boolean): Promise<Record<string, string>> {
   const headers: Record<string, string> = {};
@@ -22,11 +39,35 @@ async function buildApiHeaders(includeJsonContentType: boolean): Promise<Record<
 
 async function parseErrorMessage(res: Response): Promise<string> {
   try {
-    const data = (await res.json()) as { error?: string };
-    return data.error || `Request failed (${res.status})`;
+    const parsed = ErrorBodySchema.safeParse(await res.json());
+    return (parsed.success ? parsed.data.error : undefined) ?? `Request failed (${res.status})`;
   } catch {
     return `Request failed (${res.status})`;
   }
+}
+
+async function requestJson<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  options: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal | undefined },
+): Promise<T> {
+  const isPost = options.method === 'POST';
+  const headers = await buildApiHeaders(isPost);
+  const res = await fetch(url, {
+    method: options.method ?? 'GET',
+    headers,
+    ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+  });
+
+  if (!res.ok) {
+    if (res.status === 429 && url.startsWith(`/api${API_ROUTES.AQI}`)) {
+      emitMapsQuotaExceeded();
+    }
+    throw new Error(await parseErrorMessage(res));
+  }
+
+  return schema.parse(await res.json());
 }
 
 /**
@@ -43,18 +84,13 @@ export async function fetchLiveAqi(
     qs.set('lat', String(params.lat));
     qs.set('lng', String(params.lng));
   }
-  if (params.lang) qs.set('lang', params.lang);
+  qs.set('lang', params.lang);
 
-  const headers = await buildApiHeaders(false);
-  const res = await fetch(`/api/aqi?${qs.toString()}`, { headers, signal });
-  if (!res.ok) {
-    if (res.status === 429) {
-      emitMapsQuotaExceeded();
-    }
-    throw new Error(await parseErrorMessage(res));
-  }
-
-  const snapshot = (await res.json()) as AirQualitySnapshot;
+  const snapshot = await requestJson(
+    `/api${API_ROUTES.AQI}?${qs.toString()}`,
+    AirQualitySnapshotSchema,
+    { signal },
+  );
   if (snapshot.mapsQuotaExceeded) {
     emitMapsQuotaExceeded();
   }
@@ -68,18 +104,11 @@ export async function fetchDailyPlan(
   payload: PlanRequest,
   signal?: AbortSignal,
 ): Promise<PersonalizedDailyPlan> {
-  const headers = await buildApiHeaders(true);
-  const res = await fetch('/api/plan', {
+  return requestJson(`/api${API_ROUTES.PLAN}`, PersonalizedDailyPlanSchema, {
     method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
+    body: payload,
     signal,
   });
-
-  if (!res.ok) {
-    throw new Error(await parseErrorMessage(res));
-  }
-  return (await res.json()) as PersonalizedDailyPlan;
 }
 
 /**
@@ -89,18 +118,26 @@ export async function fetchCommunityChecklist(
   payload: CommunityChecklistRequest,
   signal?: AbortSignal,
 ): Promise<CommunityChecklist> {
-  const headers = await buildApiHeaders(true);
-  const res = await fetch('/api/community/checklist', {
+  return requestJson(`/api${API_ROUTES.COMMUNITY_CHECKLIST}`, CommunityChecklistSchema, {
     method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
+    body: payload,
     signal,
   });
+}
 
-  if (!res.ok) {
-    throw new Error(await parseErrorMessage(res));
+function handleSseBlock(block: string, onChunk: (text: string) => void): void {
+  const dataLine = block
+    .split('\n')
+    .find((line) => line.startsWith('data: '))
+    ?.slice(6);
+  if (!dataLine) return;
+
+  const evt: ChatStreamEvent = ChatStreamEventSchema.parse(JSON.parse(dataLine));
+  if (evt.type === 'chunk') {
+    onChunk(evt.text);
+  } else if (evt.type === 'error') {
+    throw new Error(evt.message);
   }
-  return (await res.json()) as CommunityChecklist;
 }
 
 /**
@@ -112,11 +149,11 @@ export async function streamAssistantChat(
   signal?: AbortSignal,
 ): Promise<void> {
   const headers = await buildApiHeaders(true);
-  const res = await fetch('/api/chat', {
+  const res = await fetch(`/api${API_ROUTES.CHAT}`, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
-    signal,
+    ...(signal === undefined ? {} : { signal }),
   });
 
   if (!res.ok) {
@@ -131,27 +168,13 @@ export async function streamAssistantChat(
   const decoder = new TextDecoder();
   let buffer = '';
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
+  for (let step = await reader.read(); !step.done; step = await reader.read()) {
+    buffer += decoder.decode(step.value, { stream: true });
     const lines = buffer.split('\n\n');
     buffer = lines.pop() ?? '';
 
     for (const block of lines) {
-      const dataLine = block
-        .split('\n')
-        .find((l) => l.startsWith('data: '))
-        ?.slice(6);
-      if (!dataLine) continue;
-
-      const evt = JSON.parse(dataLine) as ChatStreamEvent;
-      if (evt.type === 'chunk') {
-        onChunk(evt.text);
-      } else if (evt.type === 'error') {
-        throw new Error(evt.message);
-      }
+      handleSseBlock(block, onChunk);
     }
   }
 }

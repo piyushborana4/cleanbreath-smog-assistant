@@ -63,14 +63,13 @@ export function OnboardingHouseholdStep({ profile, t, onChange }: OnboardingHous
                   id={inputId}
                   type="checkbox"
                   checked={active}
-                  onChange={() =>
-                    onChange({
+                  onChange={() => { onChange({
                       ...profile,
                       household: {
                         ...profile.household,
                         [item.field]: !active,
                       },
-                    })
+                    }); }
                   }
                   className="ml-4 mt-5 w-5 h-5 rounded-[4px] accent-light-primary dark:accent-dark-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
                 />
@@ -98,14 +97,13 @@ export function OnboardingHouseholdStep({ profile, t, onChange }: OnboardingHous
           min={1}
           max={20}
           value={profile.household.householdSize}
-          onChange={(e) =>
-            onChange({
+          onChange={(e) => { onChange({
               ...profile,
               household: {
                 ...profile.household,
                 householdSize: Math.max(1, Math.min(20, Number(e.target.value) || 1)),
               },
-            })
+            }); }
           }
           className="tabular-nums min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
         />

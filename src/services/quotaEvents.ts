@@ -12,11 +12,14 @@ export function emitMapsQuotaExceeded(): void {
  * Subscribes to Google Maps Platform quota-exceeded events and returns an unsubscribe callback.
  */
 export function subscribeMapsQuotaExceeded(listener: () => void): () => void {
-  if (typeof window === 'undefined') {
-    return () => {};
+  if (typeof window !== 'undefined') {
+    window.addEventListener(QUOTA_EXCEEDED_EVENT, listener);
   }
-  window.addEventListener(QUOTA_EXCEEDED_EVENT, listener);
-  return () => window.removeEventListener(QUOTA_EXCEEDED_EVENT, listener);
+  return () => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(QUOTA_EXCEEDED_EVENT, listener);
+    }
+  };
 }
 
 /**
@@ -24,7 +27,7 @@ export function subscribeMapsQuotaExceeded(listener: () => void): () => void {
  */
 export function registerGlobalMapsAuthFailure(): void {
   if (typeof window === 'undefined') return;
-  (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => {
+  Reflect.set(window, 'gm_authFailure', () => {
     emitMapsQuotaExceeded();
-  };
+  });
 }
