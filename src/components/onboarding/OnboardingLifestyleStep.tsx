@@ -1,11 +1,12 @@
 import type { Translations } from '../../i18n/translations';
-import type {
-  BudgetLevel,
-  CommuteMode,
-  HomeType,
-  HouseholdProfile,
-} from '../../shared/schemas/profile.schema';
+import type { HouseholdProfile } from '../../shared/schemas/profile.schema';
 import { LifestyleRadioGroup } from './LifestyleRadioGroup';
+import {
+  BUDGET_OPTIONS,
+  COMMUTE_OPTIONS,
+  HOME_OPTIONS,
+  PURIFIER_OPTIONS,
+} from './lifestyleOptions';
 
 interface OnboardingLifestyleStepProps {
   profile: HouseholdProfile;
@@ -13,36 +14,8 @@ interface OnboardingLifestyleStepProps {
   onChange: (next: HouseholdProfile) => void;
 }
 
-const COMMUTE_OPTIONS: readonly { value: CommuteMode; label: string }[] = [
-  { value: 'walk_cycle', label: 'Walk / Cycle' },
-  { value: 'public_transit', label: 'Metro / Bus' },
-  { value: 'two_wheeler', label: 'Two-Wheeler' },
-  { value: 'carpool', label: 'Carpool' },
-  { value: 'car_solo', label: 'Car / Cab' },
-  { value: 'work_from_home', label: 'Work From Home' },
-];
-
-const HOME_OPTIONS: readonly { value: HomeType; label: string }[] = [
-  { value: 'apartment_high_rise', label: 'Apartment (High-Rise)' },
-  { value: 'apartment_low_rise', label: 'Low-Rise / Ground Floor' },
-  { value: 'independent_house', label: 'Independent House' },
-  { value: 'shared_housing', label: 'Shared Housing' },
-];
-
-const PURIFIER_OPTIONS: readonly { value: 'yes' | 'no'; label: string }[] = [
-  { value: 'yes', label: 'Yes, I have one' },
-  { value: 'no', label: 'No purifier' },
-];
-
-const BUDGET_OPTIONS: readonly { value: BudgetLevel; label: string }[] = [
-  { value: 'low', label: 'Free / Low cost' },
-  { value: 'medium', label: 'Moderate' },
-  { value: 'flexible', label: 'Premium / Flexible' },
-];
-
 /**
- * Step 3 of OnboardingWizard: plain radio rows for commute mode,
- * home type, air purifier ownership, and budget tier.
+ * Step 3 of OnboardingWizard: commute mode, home type, purifier, and budget options.
  */
 export function OnboardingLifestyleStep({ profile, t, onChange }: OnboardingLifestyleStepProps) {
   return (

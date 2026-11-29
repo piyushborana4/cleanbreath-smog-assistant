@@ -1,6 +1,8 @@
 import type { User } from 'firebase/auth';
 import type { Translations } from '../../i18n/translations';
 import type { SavedPlanRecord } from '../../services/firebase';
+import { AccountActionButtons } from './AccountActionButtons';
+import { SavedPlansList } from './SavedPlansList';
 
 interface AccountSettingsSectionProps {
   user: User | null;
@@ -46,43 +48,13 @@ export function AccountSettingsSection({
             {statusCopy}
           </p>
         </div>
-        {user ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {user.isAnonymous && (
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-              >
-                {t.switchGoogle}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="min-h-[44px] px-4 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            >
-              {t.signOut}
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onSignInGuest}
-              className="min-h-[44px] px-4 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            >
-              {t.signInGuest}
-            </button>
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            >
-              {t.signInGoogle}
-            </button>
-          </div>
-        )}
+        <AccountActionButtons
+          user={user}
+          t={t}
+          onSignIn={onSignIn}
+          onSignInGuest={onSignInGuest}
+          onSignOut={onSignOut}
+        />
       </div>
 
       {cloudStatus && cloudStatus !== 'saved' && (
@@ -95,30 +67,7 @@ export function AccountSettingsSection({
         </p>
       )}
 
-      {user && savedPlans.length > 0 && (
-        <ul className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
-          {savedPlans.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div>
-                <p className="font-title font-semibold text-[1rem] tabular-nums">
-                  {item.locationLabel} · AQI {item.aqi}
-                </p>
-                <p className="font-body text-[0.875rem] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {item.personalizationSummary}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => { onDeletePlan(item.id); }}
-                aria-label={`Remove saved plan for ${item.locationLabel}`}
-                className="inline-flex items-center justify-center min-h-[44px] px-3 rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant font-label text-[0.875rem] font-medium hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {user && <SavedPlansList savedPlans={savedPlans} onDeletePlan={onDeletePlan} />}
     </section>
   );
 }

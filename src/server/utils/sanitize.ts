@@ -25,8 +25,7 @@ function stripControlChars(value: string): string {
 export function sanitizePlainText(input: string, maxLength = 600): string {
   return stripControlChars(input)
     .replaceAll(HTML_TAG_RE, ' ')
-    .replaceAll('<', ' ')
-    .replaceAll('>', ' ')
+    .replaceAll(/[<>]/g, ' ')
     .replaceAll(/\s+/g, ' ')
     .trim()
     .slice(0, maxLength);

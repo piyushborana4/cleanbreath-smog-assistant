@@ -22,17 +22,31 @@ export function parseWithSchema<T>(schema: ZodType<T>, input: unknown, errorMess
 }
 
 /**
- * Validates `req.body` against a Zod schema and forwards sanitized data or 400 error.
+ * Validates `req.body` against a Zod schema, sets `res.locals.validatedBody`, and forwards sanitized data or 400 error.
  */
 export function validateBody<T>(schema: ZodType<T>) {
   return (req: Request, res: Response, next: NextFunction): void => {
     try {
-      req.body = parseWithSchema(schema, req.body, 'Invalid request payload');
+      const parsed = parseWithSchema(schema, req.body, 'Invalid request payload');
+      req.body = parsed;
+      res.locals.validatedBody = parsed;
       next();
     } catch (err) {
       sendErrorResponse(res, err);
     }
   };
+}
+
+/**
+ * Retrieves the typed body verified by `validateBody` stored on `res.locals`.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export function getValidatedBody<T>(res: Response, req?: Request): T {
+  const candidate = (res.locals.validatedBody ?? req?.body) as T | undefined;
+  if (candidate === undefined) {
+    throw new ValidationError('Request body was not validated');
+  }
+  return candidate;
 }
 
 /**

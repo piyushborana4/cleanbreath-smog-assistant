@@ -3,6 +3,7 @@ import type { AirQualitySnapshot } from '../../shared/schemas/aqi.schema';
 import type { PersonalizedDailyPlan } from '../../shared/schemas/plan.schema';
 import type { Language } from '../../shared/schemas/profile.schema';
 import { getLocalizedAqiText } from '../../shared/utils/aqiCategories';
+import { formatUpdatedAgo } from '../../shared/utils/formatters';
 import { AqiGauge } from '../AqiGauge';
 import { getAqiBannerStyle } from './dashboardMeta';
 
@@ -14,19 +15,8 @@ interface AqiHeroCardProps {
   t: Translations;
 }
 
-function formatUpdatedAgo(fetchedAt: string): string {
-  const ts = Date.parse(fetchedAt);
-  if (Number.isNaN(ts)) return 'Updated recently';
-  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60_000));
-  if (diffMin < 1) return 'Updated just now';
-  if (diffMin < 60) return `Updated ${diffMin} min ago`;
-  const diffHr = Math.round(diffMin / 60);
-  return diffHr < 24 ? `Updated ${diffHr} hr ago` : `Updated ${new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-}
-
 /**
- * Editorial AQI hero card: location, relative update time, 3.5rem tabular AQI reading,
- * AQI-severity category badge with meaningful status icon, and semi-circular D3 gauge.
+ * Editorial AQI hero card displaying AQI reading, category badge, and semi-circular D3 gauge.
  */
 export function AqiHeroCard({ aqi, plan, language, locationLabel, t }: AqiHeroCardProps) {
   const localized = getLocalizedAqiText(aqi.category, language);

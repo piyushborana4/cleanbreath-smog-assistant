@@ -28,3 +28,16 @@ export function parsePercentEstimate(effect: string): number {
 export function formatCategoryLabel(rawCategory: string): string {
   return rawCategory.replaceAll('_', ' ');
 }
+
+/**
+ * Formats ISO timestamp into friendly relative updated time.
+ */
+export function formatUpdatedAgo(fetchedAt: string): string {
+  const ts = Date.parse(fetchedAt);
+  if (Number.isNaN(ts)) return 'Updated recently';
+  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60_000));
+  if (diffMin < 1) return 'Updated just now';
+  if (diffMin < 60) return `Updated ${diffMin} min ago`;
+  const diffHr = Math.round(diffMin / 60);
+  return diffHr < 24 ? `Updated ${diffHr} hr ago` : `Updated ${new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+}

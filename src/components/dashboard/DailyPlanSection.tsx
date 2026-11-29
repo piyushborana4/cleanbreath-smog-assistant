@@ -1,9 +1,8 @@
 import type { Translations } from '../../i18n/translations';
 import type { PersonalizedDailyPlan } from '../../shared/schemas/plan.schema';
-import { formatConfidenceLabel } from '../../shared/utils/formatters';
-import { ImpactExplainer } from '../ImpactExplainer';
 import type { RecommendationDetailItem } from '../RecommendationDetailView';
-import { getPeriodMeta } from './dashboardMeta';
+import { DailyRoutinesList } from './DailyRoutinesList';
+import { ImpactSummaryLine } from './ImpactSummaryLine';
 import { buildPlanGuidanceRows } from './planDetailAdapters';
 import { PlanListRow } from './PlanListRow';
 
@@ -16,28 +15,8 @@ interface DailyPlanSectionProps {
   onSavePlan: () => void;
 }
 
-function ImpactSummaryLine({
-  effect,
-  confidence,
-}: {
-  effect: string;
-  confidence: 'low' | 'medium' | 'high';
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 pt-1 text-[0.8125rem]">
-      <span className="font-medium text-light-primary dark:text-dark-primary tabular-nums">
-        {effect}
-      </span>
-      <span className="px-2 py-0.5 rounded-[6px] border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-medium text-light-on-surface dark:text-dark-on-surface">
-        {formatConfidenceLabel(confidence)}
-      </span>
-    </div>
-  );
-}
-
 /**
- * Renders today's family plan (Morning, Afternoon, Evening) and key daily guidance
- * in a clean hairline-divided editorial list without inline login prompts.
+ * Renders today's family plan routines and guidance in a clean hairline list.
  */
 export function DailyPlanSection({
   plan,
@@ -80,43 +59,12 @@ export function DailyPlanSection({
       )}
 
       <div className="rounded-[12px] border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-hidden">
-        {plan.routines.map((routine, index) => {
-          const meta = getPeriodMeta(routine.period);
-          const itemId = `routine-${routine.period}`;
-          return (
-            <PlanListRow
-              key={routine.period}
-              label={meta.label}
-              highlightLabel
-              isDone={Boolean(completedIds[itemId])}
-              title={routine.title}
-              body={routine.action}
-              footer={
-                index === 0 ? (
-                  <ImpactExplainer impact={routine.impact} t={t} />
-                ) : (
-                  <ImpactSummaryLine
-                    effect={routine.impact.estimatedEffect}
-                    confidence={routine.impact.confidence}
-                  />
-                )
-              }
-              onClick={() => { onSelectDetail({
-                  id: itemId,
-                  badgeText: `${meta.label} routine`,
-                  badgeIcon: meta.icon,
-                  title: routine.title,
-                  description: routine.action,
-                  extraNote: `Commute guidance: ${routine.commuteGuidance}`,
-                  costLabel: 'Daily routine',
-                  timingOrDifficulty: meta.label,
-                  impact: routine.impact,
-                  returnTab: 'dashboard',
-                }); }
-              }
-            />
-          );
-        })}
+        <DailyRoutinesList
+          routines={plan.routines}
+          completedIds={completedIds}
+          t={t}
+          onSelectDetail={onSelectDetail}
+        />
 
         {guidanceRows.map((row) => (
           <PlanListRow

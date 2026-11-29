@@ -143,8 +143,7 @@ const UNSAFE_ERROR_RE =
 export function formatSafeChatError(err: unknown): string {
   const raw = err instanceof Error ? err.message : '';
   const cleaned = sanitizePlainText(raw, TEXT_LIMITS.ERROR_DETAIL);
-  if (!cleaned || UNSAFE_ERROR_RE.test(cleaned)) {
-    return 'Unable to stream response right now.';
-  }
-  return cleaned;
+  return !cleaned || UNSAFE_ERROR_RE.test(cleaned)
+    ? 'Unable to stream response right now.'
+    : cleaned;
 }

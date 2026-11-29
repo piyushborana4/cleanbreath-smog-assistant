@@ -5,21 +5,11 @@ import type { AirQualitySnapshot } from '../shared/schemas/aqi.schema';
 import type { PersonalizedDailyPlan } from '../shared/schemas/plan.schema';
 import type { HouseholdProfile } from '../shared/schemas/profile.schema';
 import { getLocalizedAqiText } from '../shared/utils/aqiCategories';
-import { AqiHeroCard } from './dashboard/AqiHeroCard';
-import { DailyPlanSection } from './dashboard/DailyPlanSection';
 import { DashboardBanners } from './dashboard/DashboardBanners';
+import { DashboardContent } from './dashboard/DashboardContent';
 import { DashboardErrorState, DashboardLoadingState } from './dashboard/DashboardStates';
-import { ForecastStrip } from './dashboard/ForecastStrip';
-import { PollutantsGrid } from './dashboard/PollutantsGrid';
-import { SourcesContextSection } from './dashboard/SourcesContextSection';
-import { SustainableAlternativesSection } from './dashboard/SustainableAlternativesSection';
-import { WhatToDoNowBanner } from './dashboard/WhatToDoNowBanner';
-import { GoogleChatPanel } from './GoogleChatPanel';
 import type { RecommendationDetailItem } from './RecommendationDetailView';
 
-/**
- * Props for Today / Dashboard screen.
- */
 export interface DashboardViewProps {
   profile: HouseholdProfile;
   aqi: AirQualitySnapshot | null;
@@ -40,8 +30,7 @@ export interface DashboardViewProps {
 }
 
 /**
- * Today / Dashboard screen in public-health editorial order:
- * AQI hero -> What to do now -> Today's plan -> Alternatives -> Hourly forecast -> Pollutants -> Sources & safety.
+ * Today / Dashboard screen in public-health editorial order.
  */
 export function DashboardView({
   profile,
@@ -72,18 +61,14 @@ export function DashboardView({
   );
 
   if (loading && !aqi) {
-    return (
-      <DashboardLoadingState locality={profile.location.locality} city={profile.location.city} />
-    );
+    return <DashboardLoadingState locality={profile.location.locality} city={profile.location.city} />;
   }
   if (error && !aqi) {
     return <DashboardErrorState error={error} onRetry={onRetry} onOpenHacks={onOpenHacks} />;
   }
 
   const locationLabel = `${profile.location.locality}, ${profile.location.city}`;
-  const firstRoutine = plan?.routines[0];
   const localizedFallback = aqi ? getLocalizedAqiText(aqi.category, profile.language) : null;
-
   const isFallback = (aqi?.isFallback ?? false) || (plan?.isFallback ?? false);
 
   return (
@@ -99,42 +84,19 @@ export function DashboardView({
         t={t}
         onRetry={onRetry}
       />
-
-      {aqi && <AqiHeroCard aqi={aqi} plan={plan} language={profile.language} locationLabel={locationLabel} t={t} />}
-      <WhatToDoNowBanner firstRoutine={firstRoutine} fallbackGuidance={localizedFallback?.guidance} t={t} onSelectDetail={onSelectDetail} />
-
-      {plan && (
-        <>
-          <DailyPlanSection
-            plan={plan}
-            cloudStatus={cloudStatus}
-            completedIds={completedIds}
-            t={t}
-            onSelectDetail={onSelectDetail}
-            onSavePlan={onSavePlan}
-          />
-          <SustainableAlternativesSection
-            alternatives={plan.sustainableAlternatives}
-            t={t}
-            onSelectDetail={onSelectDetail}
-          />
-        </>
-      )}
-
-      {aqi && (
-        <>
-          <ForecastStrip forecast={aqi.forecast} t={t} />
-          <PollutantsGrid pollutants={aqi.pollutants} t={t} />
-          <GoogleChatPanel aqi={aqi} plan={plan} user={user} />
-        </>
-      )}
-
-      <SourcesContextSection
-        sourceLabel={aqi?.source}
+      <DashboardContent
+        profile={profile}
+        aqi={aqi}
+        plan={plan}
         locationLabel={locationLabel}
         activeSignals={activeSignals}
-        escalationText={plan?.safetyNotice.severeSymptomEscalation}
+        cloudStatus={cloudStatus}
+        completedIds={completedIds}
         t={t}
+        user={user}
+        fallbackGuidance={localizedFallback?.guidance}
+        onSelectDetail={onSelectDetail}
+        onSavePlan={onSavePlan}
         onOpenOnboarding={onOpenOnboarding}
       />
     </main>

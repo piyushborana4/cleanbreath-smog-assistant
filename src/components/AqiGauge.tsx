@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { interpolateNumber, select } from 'd3';
+import { useMemo } from 'react';
 import { AQI_THRESHOLDS } from '../shared/constants';
 import type { AqiCategory } from '../shared/schemas/aqi.schema';
 import type { Language } from '../shared/schemas/profile.schema';
+import { AqiGaugeFigcaption } from './aqi/AqiGaugeFigcaption';
+import { AqiGaugeTicks } from './aqi/AqiGaugeTicks';
 import {
   GAUGE_BANDS,
   GAUGE_GEOMETRY,
   aqiAngleScale,
   buildGaugeSegments,
   buildGaugeTicks,
-  isReducedMotionPreferred,
 } from './aqi/gaugeData';
+import { useGaugeNeedleAnimation } from './aqi/useGaugeNeedleAnimation';
 
-/**
- * Props for the semicircular D3.js AQI severity gauge.
- */
 export interface AqiGaugeProps {
   aqi: number;
   category: AqiCategory;
@@ -23,41 +21,17 @@ export interface AqiGaugeProps {
 }
 
 /**
- * Semi-circular D3.js AQI gauge showing US-EPA severity bands, active bracket,
- * needle indicator, and tabular readout in IBM Plex Sans.
+ * Semi-circular D3.js AQI gauge showing US-EPA severity bands and needle indicator.
  */
 export function AqiGauge({ aqi, category, categoryLabel, language = 'en' }: AqiGaugeProps) {
   const clampedAqi = Math.max(AQI_THRESHOLDS.MIN, Math.min(AQI_THRESHOLDS.MAX, Math.round(aqi)));
   const targetAngleDeg = (aqiAngleScale(clampedAqi) * 180) / Math.PI;
-  const needleRef = useRef<SVGGElement | null>(null);
-  const prevAngleDegRef = useRef<number>(targetAngleDeg);
+  const { needleRef } = useGaugeNeedleAnimation(targetAngleDeg);
 
   const segments = useMemo(() => buildGaugeSegments(category), [category]);
   const tickPositions = useMemo(() => buildGaugeTicks(), []);
-
-  useEffect(() => {
-    const el = needleRef.current;
-    if (!el) return;
-
-    const startDeg = prevAngleDegRef.current;
-    prevAngleDegRef.current = targetAngleDeg;
-
-    if (isReducedMotionPreferred() || startDeg === targetAngleDeg) {
-      select(el).attr('transform', `rotate(${targetAngleDeg.toFixed(2)})`);
-      return;
-    }
-
-    select(el)
-      .interrupt()
-      .transition()
-      .duration(420)
-      .attrTween('transform', () => {
-        const interp = interpolateNumber(startDeg, targetAngleDeg);
-        return (t) => `rotate(${interp(t).toFixed(2)})`;
-      });
-  }, [targetAngleDeg]);
-
   const activeBand = GAUGE_BANDS.find((b) => b.category === category) ?? GAUGE_BANDS[0];
+
   const ariaLabel =
     language === 'hi'
       ? `वायु गुणवत्ता सूचकांक गेज: ${clampedAqi} (0 से 500 स्केल पर), श्रेणी ${categoryLabel}`
@@ -85,28 +59,7 @@ export function AqiGauge({ aqi, category, categoryLabel, language = 'en' }: AqiG
             />
           ))}
 
-          {tickPositions.map((tick) => (
-            <g key={tick.value}>
-              <line
-                x1={tick.x1}
-                y1={tick.y1}
-                x2={tick.x2}
-                y2={tick.y2}
-                stroke="var(--gauge-tick)"
-                strokeWidth={1.25}
-                strokeLinecap="round"
-              />
-              <text
-                x={tick.labelX}
-                y={tick.labelY}
-                textAnchor="middle"
-                fill="var(--gauge-tick)"
-                className="font-body tabular-nums text-[10px] font-medium"
-              >
-                {tick.value}
-              </text>
-            </g>
-          ))}
+          <AqiGaugeTicks ticks={tickPositions} />
 
           <g ref={needleRef} transform={`rotate(${targetAngleDeg.toFixed(2)})`}>
             <polygon
@@ -129,18 +82,7 @@ export function AqiGauge({ aqi, category, categoryLabel, language = 'en' }: AqiG
         </g>
       </svg>
 
-      {activeBand && (
-        <figcaption className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 font-label text-[0.8125rem] text-light-on-surface-variant dark:text-dark-on-surface-variant text-center">
-          <svg width="10" height="10" viewBox="0 0 10 10" className="shrink-0" aria-hidden="true">
-            <rect width="10" height="10" rx="2" fill={activeBand.colorVar} />
-          </svg>
-          <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
-            {language === 'hi' ? activeBand.shortHi : activeBand.shortEn}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{activeBand.rangeText} US AQI</span>
-        </figcaption>
-      )}
+      <AqiGaugeFigcaption activeBand={activeBand} language={language} />
     </figure>
   );
 }

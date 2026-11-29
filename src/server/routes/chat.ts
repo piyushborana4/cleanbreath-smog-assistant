@@ -3,7 +3,7 @@ import { API_ROUTES, LIMITS } from '../../shared/constants';
 import type { AirQualitySnapshot, AqiQuery } from '../../shared/schemas/aqi.schema';
 import { ChatRequestSchema, type ChatRequest } from '../../shared/schemas/chat.schema';
 import { createAiRateLimiter } from '../middleware/security';
-import { validateBody } from '../middleware/validate';
+import { getValidatedBody, validateBody } from '../middleware/validate';
 import {
   formatSafeChatError,
   retainBoundedChatHistory,
@@ -123,7 +123,7 @@ async function handleChatPost(
   activeStreamsByIp.set(clientIp, activeCount + 1);
 
   try {
-    await handleChatSseSession(res, req.body as ChatRequest, deps, streamer);
+    await handleChatSseSession(res, getValidatedBody<ChatRequest>(res, req), deps, streamer);
   } finally {
     releaseIpSlot(activeStreamsByIp, clientIp);
   }

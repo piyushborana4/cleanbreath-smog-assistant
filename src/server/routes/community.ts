@@ -6,7 +6,7 @@ import {
   type CommunityChecklistRequest,
 } from '../../shared/schemas/community.schema';
 import { createAiRateLimiter } from '../middleware/security';
-import { validateBody } from '../middleware/validate';
+import { getValidatedBody, validateBody } from '../middleware/validate';
 import { generateCommunityChecklist } from '../services/communityService';
 import type { GeminiClientOptions } from '../services/geminiClient';
 
@@ -35,7 +35,7 @@ export function createCommunityRouter(deps: CommunityRouterDeps = {}): Router {
       }));
 
   const handleCommunity = async (req: Request, res: Response): Promise<void> => {
-    const checklist = await generator(req.body as CommunityChecklistRequest);
+    const checklist = await generator(getValidatedBody<CommunityChecklistRequest>(res, req));
     res.status(200).json(checklist);
   };
 

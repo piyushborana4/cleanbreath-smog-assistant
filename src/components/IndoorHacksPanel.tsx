@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Translations } from '../i18n/translations';
 import type { IndoorHack } from '../shared/schemas/plan.schema';
-import type { RecommendationDetailItem } from './RecommendationDetailView';
+import { CostFilterBar, type CostFilter } from './hacks/CostFilterBar';
 import { HackListRow } from './hacks/HackListRow';
+import type { RecommendationDetailItem } from './RecommendationDetailView';
 
 interface IndoorHacksPanelProps {
   hacks: IndoorHack[];
@@ -11,22 +12,11 @@ interface IndoorHacksPanelProps {
   onSelectDetail: (item: RecommendationDetailItem) => void;
 }
 
-type CostFilter = 'all' | IndoorHack['costTier'];
-
-const segmentClass = (active: boolean) =>
-  `min-h-[44px] px-3 py-2 text-[0.875rem] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${
-    active
-      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-      : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
-  }`;
-
 /**
- * Editorial Indoor Air Hacks screen with segmented budget filter,
- * hairline-divided list rows, cost tags, and detail navigation.
+ * Editorial Indoor Air Hacks screen with segmented budget filter and list rows.
  */
 export function IndoorHacksPanel({ hacks, loading, t, onSelectDetail }: IndoorHacksPanelProps) {
   const [filter, setFilter] = useState<CostFilter>('all');
-
   const sorted = hacks.toSorted((a, b) => a.rank - b.rank);
   const filtered = filter === 'all' ? sorted : sorted.filter((h) => h.costTier === filter);
 
@@ -45,30 +35,7 @@ export function IndoorHacksPanel({ hacks, loading, t, onSelectDetail }: IndoorHa
         </p>
       </div>
 
-      <div
-        className="inline-grid grid-cols-4 self-start w-full sm:w-auto rounded-[8px] border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden divide-x divide-light-outline-variant dark:divide-dark-outline-variant"
-        role="group"
-        aria-label="Filter by budget"
-      >
-        {(
-          [
-            ['all', `All (${String(sorted.length)})`],
-            ['free', 'Free'],
-            ['low_cost', 'Low cost'],
-            ['moderate', 'Moderate'],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            onClick={() => { setFilter(value); }}
-            className={segmentClass(filter === value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <CostFilterBar filter={filter} totalCount={sorted.length} onSelectFilter={setFilter} />
 
       {loading && hacks.length === 0 ? (
         <div
@@ -89,7 +56,7 @@ export function IndoorHacksPanel({ hacks, loading, t, onSelectDetail }: IndoorHa
           <button
             type="button"
             onClick={() => { setFilter('all'); }}
-            className="min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface"
+            className="min-h-[44px] px-4 rounded-[8px] bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[0.875rem] font-medium"
           >
             Show all hacks
           </button>

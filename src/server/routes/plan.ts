@@ -7,7 +7,7 @@ import {
   type PlanRequest,
 } from '../../shared/schemas/plan.schema';
 import { createAiRateLimiter } from '../middleware/security';
-import { validateBody } from '../middleware/validate';
+import { getValidatedBody, validateBody } from '../middleware/validate';
 import type { GeminiClientOptions } from '../services/geminiClient';
 import { generatePersonalizedPlan } from '../services/planService';
 import { resolveServerAqiForProfile } from './aqiContext';
@@ -39,7 +39,7 @@ export function createPlanRouter(deps: PlanRouterDeps = {}): Router {
       }));
 
   const handlePlan = async (req: Request, res: Response): Promise<void> => {
-    const body = req.body as PlanRequest;
+    const body = getValidatedBody<PlanRequest>(res, req);
     const serverAqi = await resolveServerAqiForProfile(
       body.profile,
       deps.fetchAirQuality,

@@ -1,7 +1,7 @@
 import type { StationPreset } from '../../hooks/useOnboardingWizard';
 import type { Translations } from '../../i18n/translations';
-import { TEXT_LIMITS } from '../../shared/constants';
 import type { HouseholdProfile } from '../../shared/schemas/profile.schema';
+import { LocationInputCard } from './LocationInputCard';
 import { StationPresetList } from './StationPresetList';
 
 interface OnboardingLocationStepProps {
@@ -18,8 +18,7 @@ interface OnboardingLocationStepProps {
 }
 
 /**
- * Step 1 of OnboardingWizard: city/locality inputs, geolocation lookup,
- * and plain radio rows for nearby monitoring stations.
+ * Step 1 of OnboardingWizard: location inputs, GPS lookup, and nearby station presets.
  */
 export function OnboardingLocationStep({
   profile,
@@ -47,87 +46,16 @@ export function OnboardingLocationStep({
         </p>
       </div>
 
-      <div className="p-5 rounded-[12px] bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="location-search"
-            className="font-label text-[0.8125rem] font-medium text-light-on-surface dark:text-dark-on-surface"
-          >
-            Search city or locality (e.g. Rohini Sector 13, New Delhi)
-          </label>
-          <input
-            id="location-search"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => { onSearchInput(e.target.value); }}
-            placeholder="e.g. Rohini Sector 13, New Delhi"
-            className="w-full min-h-[44px] px-3 py-2 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="city-input" className="font-label text-[0.8125rem] font-medium">
-              {t.cityLabel}
-            </label>
-            <input
-              id="city-input"
-              type="text"
-              required
-              minLength={2}
-              maxLength={TEXT_LIMITS.CITY}
-              value={profile.location.city}
-              onChange={(e) => { onChange({
-                  ...profile,
-                  location: { city: e.target.value, locality: profile.location.locality },
-                }); }
-              }
-              className="w-full min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="locality-input" className="font-label text-[0.8125rem] font-medium">
-              {t.localityLabel}
-            </label>
-            <input
-              id="locality-input"
-              type="text"
-              required
-              minLength={1}
-              maxLength={TEXT_LIMITS.LOCALITY}
-              value={profile.location.locality}
-              onChange={(e) => { onChange({
-                  ...profile,
-                  location: { city: profile.location.city, locality: e.target.value },
-                }); }
-              }
-              className="w-full min-h-[44px] px-3 rounded-[8px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-body text-[1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            />
-          </div>
-        </div>
-
-        <div>
-          <button
-            type="button"
-            onClick={onGeolocate}
-            disabled={locating}
-            aria-describedby={geoError ? 'geo-error-msg' : undefined}
-            className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-[8px] bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-[0.875rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary disabled:opacity-60"
-          >
-            {locating ? t.locating : t.useGps}
-          </button>
-        </div>
-
-        {geoError && (
-          <p
-            id="geo-error-msg"
-            role="status"
-            className="font-label text-[0.875rem] font-medium text-light-caution dark:text-dark-caution"
-          >
-            {geoError}
-          </p>
-        )}
-      </div>
+      <LocationInputCard
+        profile={profile}
+        searchQuery={searchQuery}
+        locating={locating}
+        geoError={geoError}
+        t={t}
+        onChange={onChange}
+        onSearchInput={onSearchInput}
+        onGeolocate={onGeolocate}
+      />
 
       <StationPresetList
         presets={displayPresets}

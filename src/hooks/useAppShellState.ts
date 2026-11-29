@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { subscribeMapsQuotaExceeded } from '../services/quotaEvents';
 import { STORAGE_KEYS } from '../shared/constants';
 import type { Language } from '../shared/schemas/profile.schema';
+import { useShellDomSync } from './shell/useShellDomSync';
+import { useShellRouteFocus } from './shell/useShellRouteFocus';
 
-/**
- * Supported active route views inside CleanBreath.
- */
 export type ActiveView =
   | 'dashboard'
   | 'hacks'
@@ -15,20 +14,7 @@ export type ActiveView =
   | 'onboarding'
   | 'detail';
 
-/**
- * Supported base font sizes for readability settings.
- */
 export type FontSizeOption = '14px' | '16px' | '18px' | '20px';
-
-const VIEW_ANNOUNCEMENTS: Record<ActiveView, string> = {
-  dashboard: 'Today’s Air Quality',
-  onboarding: 'Household Profile Setup',
-  detail: 'Recommendation Detail',
-  hacks: 'Indoor Air Hacks',
-  chat: 'Ask CleanBreath',
-  community: 'Community Checklist',
-  settings: 'Settings',
-};
 
 function loadInitialTheme(): 'light' | 'dark' {
   try {
@@ -43,9 +29,7 @@ function loadCompletedActions(): Record<string, boolean> {
     const raw = window.localStorage.getItem(STORAGE_KEYS.COMPLETED_ACTIONS);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null
-      ? (parsed as Record<string, boolean>)
-      : {};
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, boolean>) : {};
   } catch {
     return {};
   }
@@ -60,8 +44,7 @@ function getInitialReducedMotion(): boolean {
 }
 
 /**
- * Manages client-side presentation preferences (theme, font size, reduced motion, done IDs),
- * route announcements, focus restoration, and Google Maps quota banner subscription.
+ * Manages client-side presentation preferences, announcements, and focus management.
  */
 export function useAppShellState(language: Language, selectedDetailId: string | undefined) {
   const [view, setView] = useState<ActiveView>('dashboard');
@@ -70,49 +53,11 @@ export function useAppShellState(language: Language, selectedDetailId: string | 
   const [fontSize, setFontSize] = useState<FontSizeOption>('16px');
   const [reduceMotion, setReduceMotion] = useState<boolean>(getInitialReducedMotion);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
-  const [routeAnnouncement, setRouteAnnouncement] = useState('');
-  const isFirstViewRender = useRef(true);
 
   useEffect(() => subscribeMapsQuotaExceeded(() => { setQuotaExceeded(true); }), []);
 
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-
-  useEffect(() => {
-    if (isFirstViewRender.current) {
-      isFirstViewRender.current = false;
-      return;
-    }
-    setRouteAnnouncement(VIEW_ANNOUNCEMENTS[view]);
-    const frame = window.requestAnimationFrame(() => {
-      const heading = document.querySelector('#main-content h1');
-      if (heading instanceof HTMLElement) {
-        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-        heading.focus();
-      } else {
-        document.getElementById('main-content')?.focus();
-      }
-    });
-    return () => { window.cancelAnimationFrame(frame); };
-  }, [view, selectedDetailId]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.THEME, theme);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [theme]);
-
-  useEffect(() => {
-    document.documentElement.style.fontSize = fontSize;
-  }, [fontSize]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('reduce-motion', reduceMotion);
-  }, [reduceMotion]);
+  useShellDomSync({ theme, fontSize, reduceMotion, language });
+  const { routeAnnouncement } = useShellRouteFocus(view, selectedDetailId);
 
   const toggleTheme = () => { setTheme((prev) => (prev === 'dark' ? 'light' : 'dark')); };
 
